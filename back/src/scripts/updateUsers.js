@@ -3,7 +3,17 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 
-mongoose.connect('mongodb+srv://youssefdrif1:dDrZdxQ519mc4zMM@togeathercluster.h2rtsua.mongodb.net/?retryWrites=true&w=majority&appName=TogeatherCluster', { useNewUrlParser: true, useUnifiedTopology: true });
+require('dotenv').config({ path: require('path').join(__dirname, '../../.env') });
+
+// L'URI de connexion ne doit jamais être écrite en dur : elle contient un mot de passe.
+function requireUri() {
+  if (!process.env.MONGODB_URI) {
+    throw new Error('MONGODB_URI is not defined in environment variables');
+  }
+  return process.env.MONGODB_URI;
+}
+
+mongoose.connect(requireUri(), { useNewUrlParser: true, useUnifiedTopology: true });
 
 const userId = '670b9f0b10d3f13c110d130d'; // Replace with the user's ID
 const newPassword = 'test'; // Replace with the new password

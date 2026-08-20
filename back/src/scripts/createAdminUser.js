@@ -3,8 +3,18 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const Admin = require('../models/Admin');
 
+require('dotenv').config({ path: require('path').join(__dirname, '../../.env') });
+
+// L'URI de connexion ne doit jamais être écrite en dur : elle contient un mot de passe.
+function requireUri() {
+  if (!process.env.MONGODB_URI) {
+    throw new Error('MONGODB_URI is not defined in environment variables');
+  }
+  return process.env.MONGODB_URI;
+}
+
 // Connect to MongoDB
-mongoose.connect('mongodb+srv://youssefdrif1:dDrZdxQ519mc4zMM@togeathercluster.h2rtsua.mongodb.net/?retryWrites=true&w=majority&appName=TogeatherCluster');
+mongoose.connect(requireUri());
 
 const createAdminUser = async () => {
   try {
