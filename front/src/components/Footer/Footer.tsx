@@ -20,7 +20,7 @@ const Footer: React.FC = () => {
         icon: "error",
         title: "Il y a un problème...",
         text: "Vous n'avez pas de matchs pour le moment",
-        confirmButtonColor: "#AD0051",
+        confirmButtonColor: "#8E2F4A",
       });
       navigate("/");
     }

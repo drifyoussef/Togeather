@@ -1,20 +1,21 @@
-/* Footer styles restored to previous version */
 .footer {
   display: block; /* full-bleed background */
   width: 100vw;
   left: 0;
-  background: #ad0051;
-  color: #fff;
+  background: linear-gradient(180deg, var(--wine-800) 0%, var(--wine-900) 100%);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: var(--text-sm);
+  border-top: 2px solid var(--color-accent);
 }
 
 .footer .footer-content {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  max-width: 1100px;
+  padding: var(--space-5) var(--space-4);
+  max-width: var(--container-max);
   margin: 0 auto;
   box-sizing: border-box;
 }
@@ -22,37 +23,51 @@
 .footer-links {
   display: flex;
   flex-direction: column;
-  margin-top: 8px;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  text-align: center;
 }
 
 .footer a {
-  color: #fff;
-  text-decoration: underline;
-  margin: 0 8px;
-  transition: color 0.2s;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+  margin: 0 var(--space-2);
+  border-bottom: 1px solid transparent;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .footer a:hover {
-  color: #ffd1e0;
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
 }
 
 .footer-link-button {
   background: none;
   border: none;
-  color: #fff;
-  text-decoration: underline;
-  margin: 0 8px;
-  transition: color 0.2s;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+  margin: 0 var(--space-2);
+  transition: color var(--transition-fast), border-color var(--transition-fast);
   cursor: pointer;
   font-size: inherit;
   font-family: inherit;
+  font-weight: inherit;
   padding: 0;
   width: fit-content;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
 }
 
 .footer-link-button:hover {
   background: none;
-  color: #ffd1e0;
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+  box-shadow: none;
+}
+
+.footer-link-button:active {
+  transform: none;
+  box-shadow: none;
 }
 
 @media (min-width: 600px) {
@@ -60,5 +75,10 @@
     flex-direction: row;
     justify-content: space-between;
     width: 90%;
+  }
+
+  .footer-links {
+    text-align: right;
+    margin-top: 0;
   }
 }

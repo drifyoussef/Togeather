@@ -28,14 +28,18 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #ffa9a9;
+    background: var(--color-primary-soft);
+    border: 1px solid var(--color-primary-border);
     border-radius: 50%;
-    transition: transform 0.3s ease;
+    transition: transform var(--transition), background var(--transition),
+        box-shadow var(--transition), border-color var(--transition);
 }
 
 .circle:hover{
     cursor: pointer;
-    transform: scale(1.07);
+    transform: translateY(-3px) scale(1.04);
+    box-shadow: var(--shadow-md);
+    border-color: var(--color-primary);
 }
 
 .circle-match-home { 
@@ -61,13 +65,16 @@
     flex-shrink: 0;
     border-radius: 50%;
     overflow: hidden;
-    transition: all 0.3s ease;
+    transition: transform var(--transition), box-shadow var(--transition);
     cursor: pointer;
     position: relative;
+    box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent);
 }
 
 .user-card:hover {
-    transform: scale(1.1);
+    transform: scale(1.07);
+    box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-primary),
+        var(--shadow-md);
 }
 
 /* Image des matches */
@@ -101,36 +108,44 @@
 }
 
 .p1-home{
-    font-family: "Lobster", sans-serif;
-    font-weight: 400;
+    font-family: var(--font-display);
+    font-weight: 600;
     font-style: normal;
-    font-size: 32px;
-    color: #AD0051;
-    margin-top: 32px;
-    margin-left: clamp(16px, 5vw, 64px);
+    font-size: var(--text-3xl);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-tight);
+    color: var(--color-text);
+    margin-top: var(--space-6);
+    margin-left: var(--gutter);
 }
 
 .p2-home{
-    font-family: "Lobster", sans-serif;
+    font-family: var(--font-body);
     font-weight: 400;
     font-style: normal;
-    font-size: 16px;
-    color: #AD0051;
-    margin-left: clamp(16px, 5vw, 64px);
-    margin-top: 8px;
+    font-size: var(--text-lg);
+    color: var(--color-text-muted);
+    margin-left: var(--gutter);
+    margin-top: var(--space-2);
 }
 
 .p3-home{
-    color: #AD0051;
-    margin-left: clamp(16px, 6vw, 96px);
-    margin-bottom: 16px;
-    font-size: 32px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-text);
+    margin-left: var(--gutter);
+    margin-bottom: var(--space-4);
+    font-size: var(--text-2xl);
 }
 
 .p-match {
-    color: #AD0051;
-    margin-left: 96px;
-    font-size: 32px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-text);
+    margin-left: var(--gutter);
+    font-size: var(--text-2xl);
 }
 
 
@@ -139,9 +154,13 @@
 }
 
 .p-category{
-    margin-top: 16px;
-    margin-bottom: 32px;
+    margin-top: var(--space-3);
+    margin-bottom: var(--space-6);
     text-align: center;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--color-text-muted);
+    transition: color var(--transition-fast);
 }
 
 .div-match{
@@ -154,8 +173,9 @@
 }
 
 .icon-category{
-    font-size: 48px;
-    color: #fff;
+    font-size: 44px;
+    color: var(--color-primary);
+    transition: color var(--transition);
 }
 
 .circle:hover .icon-category {
@@ -176,29 +196,33 @@
 }
 
 .active .circle {
-  background-color: #AD0051;
+  background: var(--gradient-primary);
+  border-color: transparent;
+  box-shadow: var(--shadow-primary);
 }
 
 .active .icon-category {
-  color: #fff;
+  color: var(--white);
 }
 
 .active .p-category {
-  font-weight: bold;
-  color: #AD0051;
+  font-weight: 600;
+  color: var(--color-primary);
 }
 
 .loading-users {
-    margin-top: 32px;
+    margin-top: var(--space-6);
     justify-self: center;
+    color: var(--color-text-muted);
 }
 
 .icon-heart-home{
-    border-radius: 50px;
-    background-color: #AD0051;
+    border-radius: var(--radius-pill);
+    background: var(--gradient-primary);
     font-size: 16px!important;
-    color: #fff!important;
-    padding: 4PX;
+    color: var(--white)!important;
+    padding: 4px;
+    box-shadow: var(--shadow-xs);
 }
 
 .match-card-image{
@@ -206,7 +230,7 @@
     height: 100%;
     max-width: 100%;
     object-fit: cover;
-    border-radius: 70px;
+    border-radius: 50%;
     display: block;
     margin-left: auto;
     margin-right: auto;
@@ -214,7 +238,9 @@
 
 .no-users-home {
     place-self: center;
-    margin-top: 32px;
+    margin-top: var(--space-6);
+    color: var(--color-text-muted);
+    font-size: var(--text-lg);
 }
 
 
@@ -295,7 +321,7 @@
     }
 
     .icon-category{
-        font-size: 32px;
+        font-size: 28px;
     }
 
     .circle { 
@@ -396,7 +422,7 @@
     }
 
     .icon-category{
-        font-size: 32px;
+        font-size: 28px;
     }
 
     /* Matches sur tablette */
@@ -477,7 +503,7 @@
     }
 
     .icon-category{
-        font-size: 32px;
+        font-size: 28px;
     }
 
     .user-image { 

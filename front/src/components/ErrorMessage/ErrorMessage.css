@@ -1,36 +1,50 @@
 .error-message {
-  padding: 8px;
-  border-radius: 8px;
-  margin-top: 16px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  margin-top: var(--space-4);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 14px;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
   font-weight: 500;
+  line-height: 1.45;
+  border-left-width: 3px;
+  border-left-style: solid;
+  animation: error-in var(--transition) var(--ease);
+}
+
+@keyframes error-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .error-message.error {
-  background-color: #fee;
-  color: #c53030;
-  border: 1px solid #fed7d7;
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-soft);
+  border-left-color: var(--color-danger);
 }
 
 .error-message.warning {
-  background-color: #fffbeb;
-  color: #d69e2e;
-  border: 1px solid #faf089;
+  background-color: var(--color-warning-soft);
+  color: var(--color-warning);
+  border: 1px solid var(--color-accent-soft);
+  border-left-color: var(--color-warning);
 }
 
 .error-message.success {
-  background-color: #f0fff4;
-  color: #38a169;
-  border: 1px solid #9ae6b4;
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-soft);
+  border-left-color: var(--color-success);
 }
 
 .error-message.info {
-  background-color: #ebf8ff;
-  color: #3182ce;
-  border: 1px solid #90cdf4;
+  background-color: var(--color-info-soft);
+  color: var(--color-info);
+  border: 1px solid var(--color-primary-border);
+  border-left-color: var(--color-info);
 }
 
 .error-close {
@@ -44,12 +58,19 @@
   height: 100%;
   flex: 0;
   color: inherit;
-  opacity: 0.7;
-  text-box-trim: trim-start;
+  opacity: 0.6;
+  border-radius: var(--radius-xs);
+  transition: opacity var(--transition-fast);
 }
 
 .error-close:hover {
   opacity: 1;
+  background: none;
+  box-shadow: none;
+}
+
+.error-close:active {
+  transform: none;
 }
 
 .error-text {

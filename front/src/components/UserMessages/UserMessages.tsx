@@ -12,7 +12,8 @@ import { useImageFallback } from "../../hooks/useImageFallback";
 
 // Configuration Socket.io avec debugging explicite
 // Utilise la même URL que l'API, Socket.io sera sur /socket.io/
-const socketUrl = process.env.REACT_APP_API_URL || "http://localhost:4000";
+// L'API est servie sous /api, mais Socket.io écoute à la racine du serveur
+const socketUrl = (process.env.REACT_APP_API_URL || "http://localhost:4000").replace(/\/api\/?$/, "");
 console.log("🔍 Tentative de connexion Socket à:", socketUrl);
 
 // Correction : path doit être '/socket.io' pour https://togeather.fr/api si Nginx redirige /socket.io/
@@ -406,7 +407,7 @@ export default function UserMessages() {
       confirmButtonText: "Envoyer",
       cancelButtonText: "Annuler",
       icon: "warning",
-      confirmButtonColor: "#AD0051",
+      confirmButtonColor: "#8E2F4A",
       cancelButtonColor: "#333",
       inputAttributes: {
         style: "width: auto; margin-top: 16px;",
@@ -432,14 +433,14 @@ export default function UserMessages() {
             title: "Signalement envoyé",
             text: "Merci, le message a été signalé aux administrateurs du site.",
             icon: "success",
-            confirmButtonColor: "#AD0051",
+            confirmButtonColor: "#8E2F4A",
           });
         } else {
           Swal.fire({
             title: "Erreur",
             text: "Impossible d'envoyer le signalement.",
             icon: "error",
-            confirmButtonColor: "#AD0051",
+            confirmButtonColor: "#8E2F4A",
           });
         }
       } catch (error) {
@@ -447,7 +448,7 @@ export default function UserMessages() {
           title: "Erreur",
           text: "Une erreur est survenue.",
           icon: "error",
-          confirmButtonColor: "#AD0051",
+          confirmButtonColor: "#8E2F4A",
         });
       }
     }
@@ -463,7 +464,7 @@ export default function UserMessages() {
             icon: "info",
             title: "Aucun match à afficher",
             text: "Vous allez être redirigé vers l'accueil.",
-            confirmButtonColor: "#AD0051",
+            confirmButtonColor: "#8E2F4A",
             confirmButtonText: "OK",
           }).then(() => {
             navigate("/");
@@ -532,7 +533,7 @@ export default function UserMessages() {
                     text: "Êtes-vous sûr de vouloir supprimer cette conversation ? Cette action effacera tous les messages et votre match. Cette action est irréversible.",
                     icon: "warning",
                     showCancelButton: true,
-                    confirmButtonColor: "#AD0051",
+                    confirmButtonColor: "#8E2F4A",
                     cancelButtonColor: "#333",
                     confirmButtonText: "Oui, supprimer",
                     cancelButtonText: "Annuler",
@@ -544,14 +545,14 @@ export default function UserMessages() {
                         title: "Conversation supprimée",
                         text: "La conversation a été supprimée avec succès.",
                         icon: "success",
-                        confirmButtonColor: "#AD0051",
+                        confirmButtonColor: "#8E2F4A",
                       });
                     } catch (error) {
                       Swal.fire({
                         title: "Erreur",
                         text: "La suppression a échoué. Veuillez réessayer.",
                         icon: "error",
-                        confirmButtonColor: "#AD0051",
+                        confirmButtonColor: "#8E2F4A",
                       });
                     }
                   }
@@ -594,7 +595,7 @@ export default function UserMessages() {
               </div>
             ) : messages.length === 0 ? (
               <div className="no-messages">
-                <IoChatbubbleEllipsesOutline size={48} color="#AD0051" />
+                <IoChatbubbleEllipsesOutline size={48} color="#8E2F4A" />
                 <p>Aucun message pour le moment</p>
                 <p>
                   Commencez la conversation en envoyant votre premier message à{" "}
@@ -620,8 +621,6 @@ export default function UserMessages() {
                           ? "right"
                           : "left"
                       }`}
-                      onMouseEnter={() => setHoveredMessage(message._id)}
-                      onMouseLeave={() => setHoveredMessage(null)}
                     >
                       {!(
                         message.sender && message.sender._id === connectedUserId
@@ -633,7 +632,11 @@ export default function UserMessages() {
                         </div>
                       )}
                       <div>
-                        <div className="bubble">
+                        <div
+                          className="bubble"
+                          onMouseEnter={() => setHoveredMessage(message._id)}
+                          onMouseLeave={() => setHoveredMessage(null)}
+                        >
                           <p className="user-message">{message.content}</p>
                           {hoveredMessage === message._id &&
                             message.sender &&

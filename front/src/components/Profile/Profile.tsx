@@ -131,8 +131,8 @@ const Profile: React.FC = () => {
         showCancelButton: true,
         confirmButtonText: 'Oui, supprimez-le!',
         cancelButtonText: 'Annuler',
-        confirmButtonColor: "#AD0051",
-        cancelButtonColor: "#AD0051",
+        confirmButtonColor: "#8E2F4A",
+        cancelButtonColor: "#8E2F4A",
       });
   
       // Si l'utilisateur confirme la suppression du compte, lancer la requête de suppression
@@ -156,7 +156,7 @@ const Profile: React.FC = () => {
             icon: 'success',
             title: 'Succès',
             text: 'Votre compte a été supprimé avec succès',
-            confirmButtonColor: "#AD0051",
+            confirmButtonColor: "#8E2F4A",
           });
   
           // Supprimer le token et l'ID de l'utilisateur connecté du localStorage

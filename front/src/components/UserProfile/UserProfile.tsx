@@ -39,7 +39,7 @@ const UserProfile: React.FC = () => {
               data.message ||
               "Vous devez être premium pour avoir plus de likes.",
             icon: "warning",
-            confirmButtonColor: "#AD0051",
+            confirmButtonColor: "#8E2F4A",
           });
           return null; // Ne pas liker si 403
         }

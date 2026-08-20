@@ -3,41 +3,70 @@
     height: auto;
     max-height: clamp(120px, 30vh, 260px);
     align-self: center;
+    gap: var(--space-2);
 }
 
 .restaurant-name{
-    margin: 16px;
+    margin: var(--space-4);
     margin-bottom: 0px;
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-text);
 }
 
 .restaurant-rating, .restaurant-address, .restaurant-number{
-    margin: 8px 8px 8px 16px;
+    margin: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
+    color: var(--color-text-muted);
 }
 
 .restaurant-status{
-    margin-left: 16px;
-    margin-bottom: 16px;
+    margin-left: var(--space-4);
+    margin-bottom: var(--space-4);
+    font-weight: 600;
+    color: var(--color-success);
 }
 
 .restaurant-image{
     width: clamp(120px, 18vw, 240px);
     height: auto;
+    border-radius: var(--radius-md);
+    object-fit: cover;
+    box-shadow: var(--shadow-sm);
 }
 
 .restaurant-rating-icon, .restaurant-address-icon, .restaurant-number-icon{
-    font-size: 24px;
+    font-size: 20px;
+    color: var(--color-accent-hover);
+    flex-shrink: 0;
 }
 
 .visit-website-button{
     width: fit-content;
     align-self: center;
+    padding: 11px 24px;
+    border-radius: var(--radius-pill);
+    background: var(--gradient-primary);
+    box-shadow: var(--shadow-xs);
+}
+
+.visit-website-button:hover {
+    filter: brightness(1.08);
+    box-shadow: var(--shadow-primary);
 }
 
 .restaurant-informations{
     place-self: center;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: var(--space-4) var(--space-2) var(--space-5);
+    margin: var(--space-5) var(--space-4);
+    max-width: 560px;
 }
 
 .div-container, .restaurant-informations{
@@ -56,13 +85,16 @@
 
 .weekday-text{
     list-style: none;
-    margin-left: 16px;
+    margin-left: var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.9;
 }
 
 @media only screen and (max-width: 1024px) {
     .browse-container {
         flex-wrap: nowrap;
-        gap: 16px;
+        gap: var(--space-4);
         overflow-x: auto;
         overflow-y: hidden !important;
         -webkit-overflow-scrolling: touch;

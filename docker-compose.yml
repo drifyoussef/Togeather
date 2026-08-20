@@ -7,6 +7,9 @@ services:
     container_name: backend
     ports:
       - "4000:4000"
+    env_file:
+      - path: ./back/.env
+        required: false
     environment:
       - NODE_ENV=development
     volumes:

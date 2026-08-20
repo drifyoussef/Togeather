@@ -52,7 +52,8 @@ let fetch;
   const server = http.createServer(app);
   const io = socketIo(server, {
     cors: {
-      origin: "*", // Allow all origins
+      // Pas de wildcard possible avec credentials: true (bloque le navigateur)
+      origin: [process.env.ORIGIN, process.env.BACKOFFICE].filter(Boolean),
       methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE"],
       credentials: true
     },

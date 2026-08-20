@@ -41,7 +41,7 @@ const ConfirmEmail: React.FC<{ data: { message: string } }> = ({ data }) => {
                 icon: 'success',
                 title: 'Succès',
                 text: 'Votre email a été confirmé avec succès',
-                confirmButtonColor: "#AD0051",
+                confirmButtonColor: "#8E2F4A",
               });
               navigate('/auth/login');
           } else {
@@ -51,7 +51,7 @@ const ConfirmEmail: React.FC<{ data: { message: string } }> = ({ data }) => {
               icon: 'error',
               title: 'Erreur',
               text: data.message,
-              confirmButtonColor: "#AD0051",
+              confirmButtonColor: "#8E2F4A",
             });
           }
         })
@@ -62,7 +62,7 @@ const ConfirmEmail: React.FC<{ data: { message: string } }> = ({ data }) => {
             icon: 'error',
             title: 'Erreur',
             text: 'Une erreur est survenue lors de la confirmation de l\'email',
-            confirmButtonColor: "#AD0051",
+            confirmButtonColor: "#8E2F4A",
           });
         });
     } else {

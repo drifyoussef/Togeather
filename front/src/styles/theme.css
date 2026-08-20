@@ -1,0 +1,367 @@
+/* ==========================================================================
+   Togeather — Design tokens & primitives
+   Palette « Bordeaux & Safran » : vin profond, safran chaud, crème.
+   Ce fichier est la source de vérité : aucune couleur en dur ailleurs.
+   ========================================================================== */
+
+:root {
+  /* ---------- Palette brute ---------- */
+  --wine-900: #2b1a20;
+  --wine-800: #43202f;
+  --wine-700: #5e2438;
+  --wine-600: #7a2b42;
+  --wine-500: #8e2f4a;
+  --wine-400: #a8455f;
+  --wine-300: #c97a8d;
+  --wine-200: #e7c3cc;
+  --wine-100: #f6e6ea;
+
+  --saffron-700: #8f5e1f;
+  --saffron-600: #c9873a;
+  --saffron-500: #e0a458;
+  --saffron-400: #edbe83;
+  --saffron-200: #f7e2c4;
+  --saffron-100: #fbf0df;
+
+  --sage-700: #3f5a4b;
+  --sage-600: #4f6e5d;
+  --sage-500: #5f7c6b;
+  --sage-100: #e4ede7;
+
+  --cream-50: #fdf8f3;
+  --cream-100: #f7efe6;
+  --cream-200: #efe3d7;
+  --sand-300: #dfcdbd;
+  --sand-400: #c3ab99;
+
+  --stone-400: #a8968b;
+  --stone-500: #7f6c63;
+  --stone-600: #6b5a51;
+  --stone-700: #4a3d37;
+
+  --white: #ffffff;
+
+  /* ---------- Rôles sémantiques ---------- */
+  --color-bg: var(--cream-50);
+  --color-surface: var(--white);
+  --color-surface-alt: var(--cream-100);
+  --color-surface-sunken: var(--cream-200);
+
+  --color-border: var(--cream-200);
+  --color-border-strong: var(--sand-300);
+
+  --color-text: var(--wine-900);
+  --color-text-muted: var(--stone-600);
+  --color-text-subtle: var(--stone-500);
+  --color-text-invert: var(--white);
+
+  --color-primary: var(--wine-500);
+  --color-primary-hover: var(--wine-700);
+  --color-primary-active: var(--wine-800);
+  --color-primary-soft: var(--wine-100);
+  --color-primary-border: var(--wine-200);
+  --color-primary-tint: rgba(142, 47, 74, 0.06);
+  --color-on-primary: var(--white);
+
+  --color-accent: var(--saffron-500);
+  --color-accent-hover: var(--saffron-600);
+  --color-accent-soft: var(--saffron-200);
+  --color-accent-faint: var(--saffron-100);
+  --color-on-accent: var(--wine-900);
+
+  --color-success: var(--sage-600);
+  --color-success-soft: var(--sage-100);
+  --color-warning: var(--saffron-700);
+  --color-warning-soft: var(--saffron-100);
+  --color-danger: #b3382f;
+  --color-danger-soft: #fbeae8;
+  --color-info: var(--wine-500);
+  --color-info-soft: var(--wine-100);
+
+  /* ---------- Typographie ---------- */
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  --text-3xl: clamp(1.875rem, 1.4rem + 2.2vw, 3rem);
+
+  --leading-tight: 1.2;
+  --leading-normal: 1.55;
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.06em;
+
+  /* ---------- Rayons ---------- */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  /* ---------- Ombres ---------- */
+  --shadow-xs: 0 1px 2px rgba(43, 26, 32, 0.06);
+  --shadow-sm: 0 2px 8px rgba(43, 26, 32, 0.07);
+  --shadow-md: 0 8px 24px -6px rgba(43, 26, 32, 0.12);
+  --shadow-lg: 0 18px 48px -12px rgba(43, 26, 32, 0.18);
+  --shadow-primary: 0 8px 20px -6px rgba(142, 47, 74, 0.35);
+  --shadow-accent: 0 8px 20px -6px rgba(224, 164, 88, 0.4);
+
+  /* ---------- Espacements ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* ---------- Mouvement ---------- */
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: 140ms var(--ease);
+  --transition: 200ms var(--ease);
+  --transition-slow: 320ms var(--ease);
+
+  /* ---------- Gabarit ---------- */
+  --container-max: 1180px;
+  --gutter: clamp(16px, 5vw, 64px);
+
+  /* ---------- Dégradés ---------- */
+  --gradient-primary: linear-gradient(
+    135deg,
+    var(--wine-500) 0%,
+    var(--wine-700) 100%
+  );
+  --gradient-warm: linear-gradient(
+    135deg,
+    var(--saffron-500) 0%,
+    var(--wine-400) 120%
+  );
+  --gradient-surface: linear-gradient(
+    180deg,
+    var(--white) 0%,
+    var(--cream-50) 100%
+  );
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  letter-spacing: -0.005em;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text);
+}
+
+h1 {
+  font-size: var(--text-3xl);
+}
+h2 {
+  font-size: var(--text-2xl);
+}
+h3 {
+  font-size: var(--text-xl);
+}
+
+p {
+  line-height: var(--leading-normal);
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color var(--transition-fast);
+}
+
+a:hover {
+  color: var(--color-primary-hover);
+}
+
+img {
+  max-width: 100%;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+/* ==========================================================================
+   Primitives : champs de formulaire
+   ========================================================================== */
+
+form {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-6);
+}
+
+label {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  letter-spacing: 0;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="date"],
+input[type="tel"],
+input[type="number"],
+input[type="search"],
+select,
+textarea {
+  width: 100%;
+  padding: 11px 14px;
+  font-family: inherit;
+  font-size: var(--text-base);
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition-fast),
+    box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-text-subtle);
+}
+
+input[type="text"]:hover,
+input[type="email"]:hover,
+input[type="password"]:hover,
+input[type="date"]:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--color-primary-border);
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="date"]:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-tint);
+}
+
+/* ==========================================================================
+   Primitives : boutons
+   ========================================================================== */
+
+button {
+  font-family: inherit;
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--color-on-primary);
+  background-color: var(--color-primary);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 11px 20px;
+  cursor: pointer;
+  transition: background-color var(--transition-fast),
+    box-shadow var(--transition), transform var(--transition-fast);
+}
+
+button:hover {
+  background-color: var(--color-primary-hover);
+  box-shadow: var(--shadow-primary);
+}
+
+button:active {
+  transform: translateY(1px);
+  box-shadow: var(--shadow-xs);
+}
+
+button:disabled {
+  background-color: var(--color-surface-sunken);
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   Barres de défilement
+   ========================================================================== */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-primary);
+  background-clip: content-box;
+}
+
+/* ==========================================================================
+   Accessibilité : respect de « réduire les animations »
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

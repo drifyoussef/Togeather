@@ -81,7 +81,7 @@ export default function PaypalPayment({ onSuccess }: PaypalPaymentProps) {
           icon: "success",
           title: "Paiement réussi",
           text: "Votre paiement a été effectué avec succès!",
-          confirmButtonColor: "#AD0051",
+          confirmButtonColor: "#8E2F4A",
         });
       }
       // Vérifier si la réponse est OK
@@ -96,7 +96,7 @@ export default function PaypalPayment({ onSuccess }: PaypalPaymentProps) {
         icon: "success",
         title: "Paiement réussi",
         text: "Votre paiement a été effectué avec succès!",
-        confirmButtonColor: "#AD0051",
+        confirmButtonColor: "#8E2F4A",
       });
       // Afficher un message de succès
       return result;

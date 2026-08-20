@@ -1,3 +1,4 @@
+@import './styles/theme.css';
 @import './styles/responsive.css';
 @import './styles/responsive-overrides.css';
 @import './styles/responsive-final.css';
@@ -24,14 +25,14 @@ html, body, #root {
       min-height: 100vh;
       overflow: hidden;
     }
-    
+
     /* Empêche le scroll élastique sur iOS mobile */
     body {
       position: fixed;
       width: 100%;
       overflow: hidden;
     }
-    
+
     #root {
       overflow-y: auto;
       overflow-x: hidden;
@@ -47,11 +48,9 @@ html, body, #root {
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Roboto slab', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 /* Don't reserve extra bottom padding globally — footer participates in flow.
@@ -65,21 +64,42 @@ code {
     monospace;
 }
 
+/* ---------- SweetAlert : accordé au thème ---------- */
+.swal2-popup {
+  border-radius: var(--radius-lg) !important;
+  font-family: var(--font-body) !important;
+  color: var(--color-text) !important;
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.swal2-title {
+  font-family: var(--font-display) !important;
+  letter-spacing: var(--tracking-tight);
+}
+
+.swal2-confirm {
+  border-radius: var(--radius-sm) !important;
+  background-color: var(--color-primary) !important;
+  box-shadow: none !important;
+}
+
 .swal2-confirm:hover {
-  background-color: #470021 !important; /* couleur au hover des alertes */
+  background-color: var(--color-primary-hover) !important; /* couleur au hover des alertes */
+  box-shadow: var(--shadow-primary) !important;
 }
 
 .swal2-cancel {
-  background: #fff !important;
-  color: #AD0051 !important;
-  border: 2px solid #AD0051 !important;
+  background: var(--color-surface) !important;
+  color: var(--color-primary) !important;
+  border: 1.5px solid var(--color-primary) !important;
+  border-radius: var(--radius-sm) !important;
   box-shadow: none !important;
 }
 
 .swal2-cancel:hover, .swal2-cancel:focus {
-  background: #470021 !important;
-  color: #fff !important;
-  border: 2px solid #470021 !important;
+  background: var(--color-primary-hover) !important;
+  color: var(--color-text-invert) !important;
+  border: 1.5px solid var(--color-primary-hover) !important;
 }
 
 /* Corrections pour iOS mobile uniquement - Empêche le scroll élastique et le débordement */
@@ -90,7 +110,7 @@ code {
       overscroll-behavior: none;
       -webkit-overflow-scrolling: touch;
     }
-    
+
     /* Force les conteneurs à ne pas dépasser la viewport sur mobile */
     * {
       -webkit-box-sizing: border-box;
