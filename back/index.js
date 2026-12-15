@@ -52,7 +52,8 @@ let fetch;
   const server = http.createServer(app);
   const io = socketIo(server, {
     cors: {
-      origin: "*", // Allow all origins
+      // Pas de wildcard possible avec credentials: true (bloque le navigateur)
+      origin: [process.env.ORIGIN, process.env.BACKOFFICE].filter(Boolean),
       methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE"],
       credentials: true
     },
@@ -1509,10 +1510,10 @@ let fetch;
   // Connexion au serveur MongoDB
   async function main() {
     try {
-      await mongoose.connect(
-        process.env.MONGO_URI ||
-        "mongodb+srv://youssefdrif1:dDrZdxQ519mc4zMM@togeathercluster.h2rtsua.mongodb.net/?retryWrites=true&w=majority&appName=TogeatherCluster"
-      );
+      if (!process.env.MONGODB_URI) {
+        throw new Error("MONGODB_URI is not defined in environment variables");
+      }
+      await mongoose.connect(process.env.MONGODB_URI);
       console.log("Connected to MongoDB togeatherDb");
     } catch (error) {
       console.error("Connection error to MongoDB togeatherDb", error);

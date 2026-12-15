@@ -13,8 +13,8 @@ const crypto = require('crypto');
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
-    user: 'imredzcsgo@gmail.com',
-    pass: 'qkmz yzja vagx vemu',
+    user: process.env.MAIL_USER,
+    pass: process.env.PASSWORD_NODEMAILER,
   },
 });
 
@@ -110,7 +110,7 @@ UserSchema.methods.resendConfirmationEmail = async function () {
     
     // Envoyer le mail de confirmation
     await transporter.sendMail({
-      from: 'imredzcsgo@gmail.com',
+      from: process.env.MAIL_USER,
       to: this.email,
       subject: 'Veuillez confirmer votre adresse mail',
       html: `<p>Cliquez sur ce <a href="${confirmationLink}">lien</a> pour confirmer votre adresse mail.</p>`

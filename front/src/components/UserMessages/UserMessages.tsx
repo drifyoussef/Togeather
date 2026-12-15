@@ -10,8 +10,8 @@ import Avatar from "../ui/Avatar";
 import { ArrowLeft, Chat, Flag, Search, Send, Trash } from "../ui/Icons";
 import { formatDayLabel, formatShortDate, formatTime } from "../../utils/display";
 
-// Socket.io : même URL que l'API (le proxy Nginx sert /socket.io en production)
-const socketUrl = process.env.REACT_APP_API_URL || "http://localhost:4000";
+// Socket.io écoute à la racine du serveur, pas sous /api (sinon "/api" serait pris pour un namespace)
+const socketUrl = (process.env.REACT_APP_API_URL || "http://localhost:4000").replace(/\/api\/?$/, "");
 const socket = io(socketUrl, {
   withCredentials: true,
   autoConnect: true,
