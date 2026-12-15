@@ -1,84 +1,211 @@
-.user-profile {
+.uprofile {
+  padding: 32px 0 0;
+}
+
+.uprofile-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.uprofile-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--c-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.uprofile-back:hover {
+  color: var(--c-primary-hover);
+}
+
+.uprofile-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.uprofile-id {
+  flex: 1 1 340px;
+  padding: 32px;
+  border-radius: var(--r-card);
+  background: #ffffff;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 16px;
   text-align: center;
-  justify-content: center;
-  max-width: 600px;
-  margin: auto;
-  height: 100%;
 }
 
-.user-profile-image {
-  height: clamp(100px, 30vw, 150px);
-  width: clamp(100px, 30vw, 150px);
+.uprofile-name {
+  font-weight: 800;
+  font-size: 34px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.uprofile-sub {
+  margin-top: 2px;
+  color: var(--c-muted);
+  font-size: 17px;
+}
+
+.uprofile-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.uprofile-details {
+  flex: 999 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.uprofile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.uprofile-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.uprofile-fact {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--c-bg);
+}
+
+.uprofile-fact.is-primary {
+  background: var(--c-primary-soft);
+}
+
+.uprofile-fact-icon {
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  object-fit: cover;
-  margin-bottom: 20px;
-}
-
-.user-profile h1 {
-  font-size: 24px;
-  margin-bottom: 10px;
-}
-
-.user-profile div {
-  margin-bottom: 10px;
-}
-
-.user-profile label {
-  font-weight: bold;
-}
-
-.user-profile p {
-  margin: 0;
-}
-
-.like-button {
-  background-color: #AD0051;
-  color: white;
-  width: 60px;
-  height: 60px;
-  border: none;
-  border-radius: 50%;
+  background: #ffffff;
+  color: var(--c-ink);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
-  cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.3s ease;
-  margin: 0;
-  padding: 0;
+  flex-shrink: 0;
 }
 
-.like-button:hover .icon-heart-profile {
-  transform: scale(1.15);
+.uprofile-fact.is-primary .uprofile-fact-icon {
+  color: var(--c-primary);
 }
 
-.like-button:hover {
-  background-color: #470021;
-  transform: scale(1.15);
+.uprofile-fact-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-muted);
 }
 
-.icon-heart-profile {
-  color: white;
-  transition: transform 0.3s ease;
+.uprofile-fact.is-primary .uprofile-fact-label {
+  color: var(--c-primary);
 }
 
-.icon-heart-profile.liked {
-  color: rgb(78, 0, 0);
+.uprofile-fact-value {
+  font-weight: 700;
+  font-size: 18px;
 }
 
-.icon-heart-profile.not-liked {
-  color: white;
+.uprofile-passions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-@media only screen and (max-width: 320px), only screen and (max-width: 375px), only screen and (max-width: 435px), only screen and (min-height: 500px) and (max-height: 700px) {
-  .user-profile {
-    padding-top: 32px;
+.uprofile-passions .pill {
+  padding: 8px 16px;
+  font-size: 15px;
+}
+
+.uprofile-conv {
+  padding: 24px 28px;
+  border-radius: var(--r-card);
+  background: var(--c-primary);
+  color: #ffffff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.uprofile-conv-text {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.uprofile-conv-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--c-accent);
+  color: var(--c-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.uprofile-conv-title {
+  font-weight: 700;
+}
+
+.uprofile-conv-sub {
+  color: var(--c-on-primary-muted);
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uprofile-conv-text > div {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .uprofile {
+    padding-top: 16px;
   }
 
-  .like-button {
-    margin-bottom: 48px;
+  .uprofile-inner {
+    padding: 0 16px;
+  }
+
+  .uprofile-id {
+    padding: 24px;
+  }
+
+  .uprofile-name {
+    font-size: 28px;
   }
 }

@@ -1,92 +1,96 @@
-import React, {
-  useState,
-  useCallback,
-  ChangeEvent,
-  KeyboardEvent,
-} from "react";
+import React, { useState, useCallback, KeyboardEvent } from "react";
 import { registerUser } from "../../services/userService";
 import "./Register.css";
-import { RxCross2 } from "react-icons/rx";
-import { FaEdit, FaEye, FaEyeSlash } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import Modal from "react-modal";
-import defaultImage from "../../images/default-image.png";
 import { errorMessages, translateBackendError } from "../../utils/errorMessages";
 import ErrorMessage from "../ErrorMessage/ErrorMessage";
+import { CATEGORIES, CategoryIcon, Close, Eye, EyeOff, UserIcon } from "../ui/Icons";
+
+Modal.setAppElement("#root");
 
 const Register: React.FC = () => {
   const navigate = useNavigate();
-  // Ajout des états pour les champs du formulaire
-  const [name, setName] = useState<string>("");
-  const [firstname, setFirstname] = useState<string>("");
-  const [email, setEmail] = useState<string>("");
-  const [birthdate, setBirthdate] = useState<string>("");
-  const [password, setPassword] = useState<string>("");
-  const [userGender, setUserGender] = useState<string>("");
-  const [preferredGender, setPreferredGender] = useState<string>("");
-  const [error, setError] = useState<string>("");
+  const [name, setName] = useState("");
+  const [firstname, setFirstname] = useState("");
+  const [email, setEmail] = useState("");
+  const [birthdate, setBirthdate] = useState("");
+  const [password, setPassword] = useState("");
+  const [userGender, setUserGender] = useState("");
+  const [preferredGender, setPreferredGender] = useState("");
+  const [error, setError] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [favoriteCategory, setFavoriteCategory] = useState<string>("");
-  const [job, setJob] = useState<string>("");
-  const [inputValue, setInputValue] = useState<string>("");
+  const [favoriteCategory, setFavoriteCategory] = useState("");
+  const [job, setJob] = useState("");
+  const [inputValue, setInputValue] = useState("");
   const [passions, setPassions] = useState<string[]>([]);
-  const [imageUrl, setImageUrl] = useState<string>(""); // Add state for image URL
-  const [imageFile, setImageFile] = useState<File | null>(null); // Add state for image file
+  // Aperçu local de la photo et URL renvoyée par le serveur
+  const [preview, setPreview] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  // Fonction pour calculer l'âge à partir de la date de naissance
-  const calcAge = useCallback((birthdate: string): number => {
+  // Âge à partir de la date de naissance
+  const calcAge = useCallback((value: string): number => {
     const today = new Date();
-    const birthDate = new Date(birthdate);
+    const birthDate = new Date(value);
     let age = today.getFullYear() - birthDate.getFullYear();
     const monthDiff = today.getMonth() - birthDate.getMonth();
-    if (
-      monthDiff < 0 ||
-      (monthDiff === 0 && today.getDate() < birthDate.getDate())
-    ) {
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
       age--;
     }
     return age;
   }, []);
 
-  // Upload de l'image de profil
+  // Upload de la photo de profil
   const handleImageUpload = async (file: File) => {
-    //console.log("File :", file);
-    if (!file) {
-      console.error("No file selected");
-      return;
-    }
-
     const formData = new FormData();
     formData.append("file", file);
-
+    setUploading(true);
     try {
-      // Upload l'image API
-      const imageResponse = await fetch(
-        `${process.env.REACT_APP_API_URL}/upload`,
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
-      
+      const imageResponse = await fetch(`${process.env.REACT_APP_API_URL}/upload`, {
+        method: "POST",
+        body: formData,
+      });
       if (!imageResponse.ok) {
-        const errorData = await imageResponse.json();
+        const errorData = await imageResponse.json().catch(() => ({}));
         throw new Error(errorData.error || `HTTP error! status: ${imageResponse.status}`);
       }
-      
       const result = await imageResponse.json();
       setImageUrl(result.imageUrl);
-    } catch (error) {
-      console.error("Error uploading image:", error);
+    } catch (err) {
+      console.error("Error uploading image:", err);
+      setError(errorMessages.imageUploadError);
+      setPreview("");
+      setImageUrl("");
+    } finally {
+      setUploading(false);
     }
   };
 
-  // Gérer la soumission du formulaire
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPreview(URL.createObjectURL(file));
+    handleImageUpload(file);
+    e.target.value = "";
+  };
+
+  // Soumission du formulaire
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // Si les conditions ne sont pas acceptées ou l'âge est inférieur à 18 ans ou aucun fichier image n'est sélectionné ne pas soumettre le formulaire
+    setError("");
+
+    if (!favoriteCategory) {
+      setError("Choisissez votre cuisine préférée.");
+      return;
+    }
+    if (!userGender || !preferredGender) {
+      setError("Indiquez votre genre et qui vous souhaitez rencontrer.");
+      return;
+    }
     if (!termsAccepted) {
       setError(errorMessages.termsNotAccepted);
       return;
@@ -96,26 +100,15 @@ const Register: React.FC = () => {
       setError(errorMessages.ageRestriction);
       return;
     }
-
-    if (!imageFile) {
-      setError(errorMessages.profileImageRequired);
-      console.error("No file selected");
+    if (uploading) {
+      setError("La photo est en cours d’envoi, patientez une seconde.");
       return;
     }
 
-    // Vérifier si on a déjà une imageUrl de la prévisualisation
-    if (!imageUrl) {
-      setError("Veuillez d'abord prévisualiser votre image");
-      return;
-    }
-
+    setSubmitting(true);
     try {
-      // Utiliser directement l'imageUrl déjà uploadée lors de la prévisualisation
-      // Pas besoin de re-uploader l'image
-
-      // Données utilisateur à envoyer au serveur pour l'inscription
       const userData = {
-        imageUrl,
+        imageUrl: imageUrl || undefined,
         name,
         firstname,
         email,
@@ -127,441 +120,271 @@ const Register: React.FC = () => {
         passions,
         favoriteCategory,
       };
-
-      // Inscription de l'utilisateur
       const response = await registerUser(userData);
       if (response) {
-        //console.log("User registered successfully:", response);
-        // Rediriger l'utilisateur vers la page de connexion
         navigate("/auth/login");
       } else {
         throw new Error(errorMessages.registrationError);
       }
-    } catch (error) {
-      // Gérer les erreurs d'inscription
-      console.error("Error registering user:", error);
-      const translatedError = error instanceof Error ? translateBackendError(error.message) : errorMessages.registrationError;
-      setError(translatedError);
+    } catch (err) {
+      console.error("Error registering user:", err);
+      setError(err instanceof Error ? translateBackendError(err.message) : errorMessages.registrationError);
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  // Ouvrir et fermer la modal de la politique de confidentialité
-  const openModal = () => {
-    setIsModalOpen(true);
+  // Passions
+  const addPassion = (passion: string) => {
+    const value = passion.trim();
+    if (value !== "" && !passions.includes(value)) {
+      setPassions([...passions, value]);
+    }
+    setInputValue("");
   };
 
-  const closeModal = () => {
-    setIsModalOpen(false);
-  };
-
-  // Gérer le changement de l'input pour la modification des données (RGPD)
-  const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
-    setInputValue(e.target.value);
-  };
-
-  // Gérer l'appui sur la touche Entrée pour ajouter une passion
-  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter") {
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
       addPassion(inputValue);
+    } else if (e.key === "Backspace" && inputValue === "" && passions.length > 0) {
+      setPassions(passions.slice(0, -1));
     }
   };
 
-  // Ajouter une passion à la liste
-  const addPassion = (passion: string) => {
-    if (passion.trim() !== "" && !passions.includes(passion.trim())) {
-      setPassions([...passions, passion.trim()]);
-      setInputValue("");
-    }
-  };
-
-  // Supprimer une passion de la liste
   const removePassion = (passion: string) => {
     setPassions(passions.filter((p) => p !== passion));
   };
 
-  // Gérer le clic sur l'icône d'édition pour importer une image de profil
-  const handleEditClick = () => {
-    const fileInput = document.createElement("input");
-    fileInput.type = "file";
-    fileInput.accept = "image/*";
-    fileInput.onchange = (e: any) => {
-      const file = e.target.files[0];
-      if (file) {
-        setImageFile(file); // Mise à jour du fichier image
-        handleImageUpload(file); // Upload de l'image
-        const reader = new FileReader();
-        reader.onload = (e: any) => {
-          setImageUrl(e.target.result);
-        };
-        reader.readAsDataURL(file);
-      }
-    };
-    fileInput.click();
-  };
-
   return (
-    <div className="div-register">
-      <form
-        id="userForm"
-        className="register-form"
-        onSubmit={handleSubmit}
-        encType="multipart/form-data"
-      >
-        <div className="profileImage">
-          {imageUrl ? (
-            <div className="user-img-profile-container">
-              <img src={imageUrl.startsWith('data:') ? imageUrl : `${process.env.REACT_APP_API_URL}/${imageUrl}`} alt="User" className="user-img-register" />
-              <div
-                className="edit-button-container-profile"
-                onClick={handleEditClick}
-              >
-                <FaEdit className="edit-button" />
-              </div>
-            </div>
-          ) : (
-            <div className="user-img-profile-container">
-              <img
-                src={defaultImage}
-                alt="default-userimage"
-                className="profileImageIcon"
-              />
-              <div
-                className="edit-button-container-profile"
-                onClick={handleEditClick}
-              >
-                <FaEdit className="edit-button" />
-              </div>
-            </div>
-          )}
+    <div className="register">
+      <div className="register-inner">
+        <div className="register-head">
+          <h1 className="register-title">Créez votre compte</h1>
+          <p className="tg-muted register-lead">
+            Deux minutes pour dire qui vous êtes et ce qui vous met en appétit.
+          </p>
         </div>
-        <div className="name-firstname-div">
-          <label>
-            Nom:
-            <input
-              type="text"
-              name="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </label>
-          <label>
-            Prénom:
-            <input
-              type="text"
-              name="firstname"
-              value={firstname}
-              onChange={(e) => setFirstname(e.target.value)}
-              required
-            />
-          </label>
-        </div>
-        <div className="email-password-div">
-          <label>
-            Email:
-            <input
-              type="email"
-              name="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </label>
-          <label>
-            Mot de passe:
-            <div className="password-input-container">
-              <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              <button
-                type="button"
-                className="password-toggle-btn"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? <FaEyeSlash /> : <FaEye />}
-              </button>
-            </div>
-          </label>
-        </div>
-        <label>
-          Date de naissance:
-          <input
-            type="date"
-            name="age"
-            value={birthdate}
-            onChange={(e) => setBirthdate(e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          Métier:
-          <input
-            type="text"
-            name="job"
-            value={job}
-            onChange={(e) => setJob(e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          Categorie de restaurant préférée:
-          <select
-            className="favoriteCategory"
-            name="favoriteCategory"
-            value={favoriteCategory}
-            onChange={(e) => setFavoriteCategory(e.target.value)}
-            required
-          >
-            <option value="">
-              --Veuillez choisir votre catégorie préférée--
-            </option>
-            <option value="Asiatique">Asiatique</option>
-            <option value="Pizza">Pizza</option>
-            <option value="Poulet">Poulet</option>
-            <option value="Sandwich">Sandwich</option>
-            <option value="Mexicain">Mexicain</option>
-            <option value="Burger">Burger</option>
-            <option value="Glaces">Glaces</option>
-            <option value="Boissons">Boissons</option>
-          </select>
-        </label>
-        <label htmlFor="passionInput">Quels sont vos passions?</label>
-        <textarea
-          id="passionInput"
-          className="passionInput"
-          value={inputValue}
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
-          placeholder="Veuillez entrer une passion et appuyer sur Entrer"
-        />
-        <div id="passionContainer" className="passionContainer">
-          {passions.map((passion, index) => (
-            <div key={index} className="passionTag">
-              {passion}
-              <span className="remove" onClick={() => removePassion(passion)}>
-                <RxCross2 />
+
+        <form id="userForm" className="register-form" onSubmit={handleSubmit}>
+          <div className="register-photo">
+            <span className="register-photo-preview">
+              {preview ? <img src={preview} alt="Aperçu" /> : <UserIcon size={36} strokeWidth={1.8} />}
+            </span>
+            <div className="register-photo-actions">
+              <label className="btn btn-outline btn-sm">
+                {preview ? "Changer la photo" : "Ajouter une photo"}
+                <input type="file" accept="image/*" className="sr-only" onChange={handlePhotoChange} />
+              </label>
+              <span className="register-hint">
+                {uploading ? "Envoi en cours…" : "Facultatif. Sinon, vos initiales s’affichent."}
               </span>
             </div>
-          ))}
-        </div>
-        <input type="hidden" name="passions" value={passions.join(",")} />
-        <div>
-          <p className="genderLabel">Genre:</p>
-          <div className="labelInputs">
-            <label htmlFor="homme">
-              Homme
-              <input
-                type="radio"
-                name="userGender"
-                value="homme"
-                onChange={(e) => setUserGender(e.target.value)}
-                required
-              />
-            </label>
-            <label htmlFor="femme">
-              Femme
-              <input
-                type="radio"
-                name="userGender"
-                value="femme"
-                onChange={(e) => setUserGender(e.target.value)}
-                required
-              />
-            </label>
           </div>
-        </div>
 
-        <div>
-          <p className="genderLabel">Genre que vous souhaitez voir:</p>
-          <div className="labelInputsSeen">
-            <label htmlFor="homme">
-              Homme
-              <input
-                type="radio"
-                name="preferredGender"
-                value="homme"
-                onChange={(e) => setPreferredGender(e.target.value)}
-                required
-              />
-            </label>
-            <label htmlFor="femme">
-              Femme
-              <input
-                type="radio"
-                name="preferredGender"
-                value="femme"
-                onChange={(e) => setPreferredGender(e.target.value)}
-                required
-              />
-            </label>
-            <label htmlFor="both">
-              Les deux
-              <input
-                type="radio"
-                name="preferredGender"
-                value="both"
-                onChange={(e) => setPreferredGender(e.target.value)}
-                required
-              />
-            </label>
+          <fieldset className="fieldset">
+            <legend className="tg-section-title">Vous</legend>
+            <div className="fields-grid">
+              <div className="field">
+                <label htmlFor="prenom" className="field-label">Prénom</label>
+                <input id="prenom" className="input" type="text" name="firstname" autoComplete="given-name"
+                  value={firstname} onChange={(e) => setFirstname(e.target.value)} required />
+              </div>
+              <div className="field">
+                <label htmlFor="nom" className="field-label">Nom</label>
+                <input id="nom" className="input" type="text" name="name" autoComplete="family-name"
+                  value={name} onChange={(e) => setName(e.target.value)} required />
+              </div>
+              <div className="field">
+                <label htmlFor="email" className="field-label">Email</label>
+                <input id="email" className="input" type="email" name="email" autoComplete="email"
+                  placeholder="vous@exemple.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </div>
+              <div className="field">
+                <label htmlFor="mdp" className="field-label">Mot de passe</label>
+                <div className="input-wrap">
+                  <input id="mdp" className="input" type={showPassword ? "text" : "password"} name="password"
+                    autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                  <button type="button" className="input-action" onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}>
+                    {showPassword ? <EyeOff /> : <Eye />}
+                  </button>
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor="naissance" className="field-label">Date de naissance</label>
+                <input id="naissance" className="input" type="date" name="birthdate"
+                  value={birthdate} onChange={(e) => setBirthdate(e.target.value)} required />
+              </div>
+              <div className="field">
+                <label htmlFor="metier" className="field-label">Métier</label>
+                <input id="metier" className="input" type="text" name="job" placeholder="Ex. : graphiste"
+                  value={job} onChange={(e) => setJob(e.target.value)} required />
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset className="fieldset">
+            <legend className="tg-section-title">Votre cuisine préférée</legend>
+            <div className="chips">
+              {CATEGORIES.map((c) => (
+                <label key={c} className="tg-chip">
+                  <input type="radio" name="favoriteCategory" value={c}
+                    checked={favoriteCategory === c} onChange={() => setFavoriteCategory(c)} />
+                  <CategoryIcon category={c} size={20} />
+                  {c}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="field">
+            <label htmlFor="passion" className="tg-section-title">Vos passions</label>
+            <div className="tag-input">
+              {passions.map((p) => (
+                <span key={p} className="tag">
+                  {p}
+                  <button type="button" aria-label={`Retirer ${p}`} onClick={() => removePassion(p)}>
+                    <Close size={14} />
+                  </button>
+                </span>
+              ))}
+              <input id="passion" type="text" placeholder="Ajoutez une passion puis Entrée"
+                value={inputValue} onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={handleKeyDown} onBlur={() => inputValue && addPassion(inputValue)} />
+            </div>
           </div>
-        </div>
 
-        <div>
-          <div className="terms-div">
-            <input
-              type="checkbox"
-              id="terms"
-              name="terms"
-              checked={termsAccepted}
-              onChange={(e) => setTermsAccepted(e.target.checked)}
-            />
-            <label htmlFor="terms" className="accept-terms">
-              {" "}
-              J'accepte la{" "}
-              <span
-                onClick={openModal}
-                style={{
-                  color: "blue",
-                  textDecoration: "underline",
-                  cursor: "pointer",
-                }}
-              >
-                politique de confidentialité
+          <div className="register-two-cols">
+            <fieldset className="fieldset">
+              <legend className="field-label">Genre</legend>
+              <div className="tg-segmented">
+                <label className="tg-seg">
+                  <input type="radio" name="userGender" value="homme"
+                    checked={userGender === "homme"} onChange={() => setUserGender("homme")} />
+                  Homme
+                </label>
+                <label className="tg-seg">
+                  <input type="radio" name="userGender" value="femme"
+                    checked={userGender === "femme"} onChange={() => setUserGender("femme")} />
+                  Femme
+                </label>
+              </div>
+            </fieldset>
+            <fieldset className="fieldset">
+              <legend className="field-label">Je souhaite rencontrer</legend>
+              <div className="tg-segmented">
+                {[
+                  ["homme", "Hommes"],
+                  ["femme", "Femmes"],
+                  ["both", "Les deux"],
+                ].map(([value, label]) => (
+                  <label key={value} className="tg-seg">
+                    <input type="radio" name="preferredGender" value={value}
+                      checked={preferredGender === value} onChange={() => setPreferredGender(value)} />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+
+          <div className="register-submit">
+            <label className="checkbox-row">
+              <input type="checkbox" id="terms" name="terms" checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)} />
+              <span>
+                J’accepte la{" "}
+                <button type="button" className="register-terms-link" onClick={() => setIsModalOpen(true)}>
+                  politique de confidentialité
+                </button>
               </span>
             </label>
-          </div>
-        </div>
 
-        {error && <ErrorMessage error={error} onClose={() => setError("")} />}
-        <button type="submit">
-          Créer un compte
-        </button>
-      </form>
+            {error && <ErrorMessage error={error} onClose={() => setError("")} />}
+
+            <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={submitting}>
+              {submitting ? "Création du compte…" : "Créer mon compte"}
+            </button>
+          </div>
+        </form>
+      </div>
+
       <Modal
         isOpen={isModalOpen}
-        onRequestClose={closeModal}
-        contentLabel="politique de confidentialité"
+        onRequestClose={() => setIsModalOpen(false)}
+        contentLabel="Politique de confidentialité"
+        className="tg-modal"
+        overlayClassName="tg-modal-overlay"
       >
-        <h2>Politique de confidentialité</h2>
-        <div>
-          <p>
-            Bienvenue sur Togeather. En utilisant
-            le site web Togeather, vous acceptez la présente politique de confidentialité.
-            Veuillez la lire attentivement.
-          </p>
-          <div>
-            <p className="keypoint-terms">1. Collecte et utilisation des données</p>
-            <p>
-              Lors de l'inscription ou de l'utilisation de nos services, nous
-              pouvons collecter les informations suivantes :
-            </p>
-            <p>
-              <span className="data-collected">• Image de profil :</span> utilisée pour personnaliser votre expérience
-              et faciliter les interactions avec d'autres utilisateurs.
-            </p>
-            <p>
-              <span className="data-collected">• Nom et prénom :</span> utilisés pour identifier les utilisateurs sur le
-              Site.
-            </p>
-            <p>
-              <span className="data-collected">• Email :</span> utilisé pour la communication, la récupération de compte
-              et les notifications importantes.
-            </p>
-            <p>
-              <span className="data-collected">• Âge :</span> utilisé pour vérifier l'éligibilité aux services du Site
-              et personnaliser l'expérience utilisateur.
-            </p>
-            <p>
-              <span className="data-collected">• Mot de passe :</span> utilisé pour sécuriser l'accès à votre compte. Il
-              est crypté et ne peut pas être consulté en clair. En cas de perte
-              veuillez envoyer un message au support car il nous n'avons pas encore
-              d'outil pour récuperer son mot de passe via un envoi d'email.
-            </p>
-            <p>
-              <span className="data-collected">• Genre :</span> utilisé pour personnaliser les interactions et les
-              recommandations.
-            </p>
-            <p>
-              <span className="data-collected">• Emploi :</span> peut être utilisé pour enrichir votre profil
-              public ou améliorer les suggestions d'interactions.
-            </p>
-            <p>
-              <span className="data-collected">• Genre préféré :</span> utilisé pour adapter les
-              suggestions en fonction de vos préférences.
-            </p>
-            <p>
-              <span className="data-collected">• Passions :</span> utilisées pour faciliter les connexions entre
-              utilisateurs partageant des centres d'intérêt communs.
-            </p>
-            <p>
-            <span className="data-collected">• Catégorie favorite :</span> utilisée pour
-              personnaliser votre expérience et vos suggestions.
-            </p>
-          </div>
-          <div>
-            <p className="keypoint-terms">2. Protection des données personnelles</p>
-            <p>
-              Nous nous engageons à protéger vos données personnelles
-              conformément aux lois en vigueur, notamment le RGPD pour les
-              utilisateurs européens. Vos informations ne seront jamais vendues
-              à des tiers sans votre consentement explicite.
-            </p>
-          </div>
-          <div>
-            <p className="keypoint-terms">3. Responsabilités des utilisateurs</p>
-            <p>En utilisant le Togeather, vous vous engagez à :</p>
-            <p>
-              • Fournir des informations exactes et complètes lors de votre
-              inscription.
-            </p>
-            <p>
-              • Respecter les autres utilisateurs et ne pas utiliser Togeather à
-              des fins illégales ou nuisibles.
-            </p>
-            <p>
-              • Préserver la confidentialité de vos identifiants de connexion.
-            </p>
-          </div>
-          <div>
-            <p className="keypoint-terms">4. Utilisation des services</p>
-            <p>
-              Nos services sont réservés aux personnes âgées d'au moins 18 ans.
-              Toute infraction à cette règle peut entraîner la suspension ou la
-              suppression de votre compte.
-            </p>
-          </div>
-          <div>
-            <p className="keypoint-terms">5. Limitations de responsabilité</p>
-            <p>
-              Bien que nous nous efforcions de fournir un service fiable, nous
-              ne garantissons pas l'absence d'interruptions ou d'erreurs. En
-              aucun cas, nous ne serons responsables des dommages directs ou
-              indirects résultant de l'utilisation du site Togeather.
-            </p>
-          </div>
-          <div>
-            <p className="keypoint-terms">6. Modification de la politique</p>
-            <p>
-              Nous nous réservons le droit de modifier la présente politique de confidentialité à tout moment. Les utilisateurs seront informés de
-              tout changement significatif via leur adresse email ou une
-              notification sur le site Togeather.
-            </p>
-          </div>
-          <div>
-            <p className="keypoint-terms">7. Contact</p>
-            <p>
-              Pour toute question ou préoccupation concernant cette politique de
-              confidentialité, vous pouvez nous contacter à : imredzcsgo@gmail.com.
-            </p>
-          </div>
+        <div className="tg-modal-head">
+          <h2 className="tg-section-title">Politique de confidentialité</h2>
+          <button type="button" className="icon-btn" aria-label="Fermer" onClick={() => setIsModalOpen(false)}>
+            <Close size={18} />
+          </button>
         </div>
-        <button onClick={closeModal}>Fermer</button>
+        <div className="tg-modal-body">
+          <p>
+            Bienvenue sur Togeather. En utilisant le site web Togeather, vous acceptez la présente politique de
+            confidentialité. Veuillez la lire attentivement.
+          </p>
+          <h3>1. Collecte et utilisation des données</h3>
+          <p>Lors de l’inscription ou de l’utilisation de nos services, nous pouvons collecter les informations suivantes :</p>
+          <ul>
+            <li><strong>Image de profil :</strong> utilisée pour personnaliser votre expérience et faciliter les interactions avec d’autres utilisateurs.</li>
+            <li><strong>Nom et prénom :</strong> utilisés pour identifier les utilisateurs sur le site.</li>
+            <li><strong>Email :</strong> utilisé pour la communication, la récupération de compte et les notifications importantes.</li>
+            <li><strong>Âge :</strong> utilisé pour vérifier l’éligibilité aux services du site et personnaliser l’expérience utilisateur.</li>
+            <li><strong>Mot de passe :</strong> utilisé pour sécuriser l’accès à votre compte. Il est chiffré et ne peut pas être consulté en clair. En cas de perte, veuillez envoyer un message au support, car nous n’avons pas encore d’outil pour récupérer son mot de passe par email.</li>
+            <li><strong>Genre :</strong> utilisé pour personnaliser les interactions et les recommandations.</li>
+            <li><strong>Emploi :</strong> peut être utilisé pour enrichir votre profil public ou améliorer les suggestions.</li>
+            <li><strong>Genre préféré :</strong> utilisé pour adapter les suggestions à vos préférences.</li>
+            <li><strong>Passions :</strong> utilisées pour faciliter les connexions entre utilisateurs partageant des centres d’intérêt communs.</li>
+            <li><strong>Catégorie favorite :</strong> utilisée pour personnaliser votre expérience et vos suggestions.</li>
+          </ul>
+          <h3>2. Protection des données personnelles</h3>
+          <p>
+            Nous nous engageons à protéger vos données personnelles conformément aux lois en vigueur, notamment le RGPD
+            pour les utilisateurs européens. Vos informations ne seront jamais vendues à des tiers sans votre
+            consentement explicite.
+          </p>
+          <h3>3. Responsabilités des utilisateurs</h3>
+          <p>En utilisant Togeather, vous vous engagez à :</p>
+          <ul>
+            <li>fournir des informations exactes et complètes lors de votre inscription ;</li>
+            <li>respecter les autres utilisateurs et ne pas utiliser Togeather à des fins illégales ou nuisibles ;</li>
+            <li>préserver la confidentialité de vos identifiants de connexion.</li>
+          </ul>
+          <h3>4. Utilisation des services</h3>
+          <p>
+            Nos services sont réservés aux personnes âgées d’au moins 18 ans. Toute infraction à cette règle peut
+            entraîner la suspension ou la suppression de votre compte.
+          </p>
+          <h3>5. Limitations de responsabilité</h3>
+          <p>
+            Bien que nous nous efforcions de fournir un service fiable, nous ne garantissons pas l’absence
+            d’interruptions ou d’erreurs. En aucun cas, nous ne serons responsables des dommages directs ou indirects
+            résultant de l’utilisation du site Togeather.
+          </p>
+          <h3>6. Modification de la politique</h3>
+          <p>
+            Nous nous réservons le droit de modifier la présente politique de confidentialité à tout moment. Les
+            utilisateurs seront informés de tout changement significatif par email ou par une notification sur le site.
+          </p>
+          <h3>7. Contact</h3>
+          <p>
+            Pour toute question concernant cette politique de confidentialité, vous pouvez nous contacter à :
+            imredzcsgo@gmail.com.
+          </p>
+        </div>
+        <div className="tg-modal-foot">
+          <button type="button" className="btn btn-primary" onClick={() => {
+            setTermsAccepted(true);
+            setIsModalOpen(false);
+          }}>
+            J’ai lu et j’accepte
+          </button>
+        </div>
       </Modal>
     </div>
   );

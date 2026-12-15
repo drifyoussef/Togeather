@@ -1,609 +1,398 @@
-.parent {
-    display: flex;
-    /* keep original horizontal distribution but prevent vertical space distribution */
-    justify-content: space-evenly;
-    align-content: flex-start;
-    flex-wrap: wrap;
+.discover {
+  padding: 40px 0 0;
 }
 
-.parent-match {
-    display: flex;
-    width: 100%;
-    justify-content: center;
-    align-items: center;
-    margin-top: 24px;
-    margin-bottom: 24px;
-    box-sizing: border-box;
+.discover-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-start;
 }
 
-.div-circle-match {
-    width: 100%;
+.discover-main {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
 }
 
-.circle { 
-    place-self: center;
-    /* responsive circle size */
-    width: clamp(48px, 7vw, 100px);
-    height: clamp(48px, 7vw, 100px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #ffa9a9;
-    border-radius: 50%;
-    transition: transform 0.3s ease;
+.discover-count {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-muted);
 }
 
-.circle:hover{
-    cursor: pointer;
-    transform: scale(1.07);
+.discover-stack {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
 }
 
-.circle-match-home { 
-    /* Conteneur pour les matches - flexbox horizontal forcé */
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 16px;
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 16px 0;
-    justify-content: center;
-    align-items: center;
-    overflow-x: auto;
-    overflow-y: hidden;
+.discover-next {
+  position: absolute;
+  inset: 18px 22px -14px;
+  border-radius: var(--r-xl);
+  background: #e4e1fb;
+  transform: rotate(3deg);
 }
 
-/* Style pour chaque match individuel */
-.user-card {
-    width: clamp(60px, 8vw, 90px);
-    height: clamp(60px, 8vw, 90px);
-    min-width: 60px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    overflow: hidden;
-    transition: all 0.3s ease;
-    cursor: pointer;
-    position: relative;
+.discover-card {
+  position: relative;
+  border-radius: var(--r-xl);
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+  will-change: transform;
+  /* scale/translate sont indépendants de transform : l'entrée ne gêne pas le glisser */
+  animation: discover-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
-.user-card:hover {
-    transform: scale(1.1);
+/* La carte suivante monte de la pile */
+@keyframes discover-in {
+  from {
+    opacity: 0.6;
+    scale: 0.94;
+    translate: 0 14px;
+  }
 }
 
-/* Image des matches */
-.match-card-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.3s ease;
+@media (prefers-reduced-motion: reduce) {
+  .discover-card {
+    animation: none;
+  }
 }
 
-.user-card:hover .match-card-image {
-    transform: scale(1.05);
+.discover-card:active {
+  cursor: grabbing;
 }
 
-.user-image { 
-    width: clamp(64px, 9vw, 100px);
-    height: clamp(64px, 9vw, 100px);
-    border-radius: 50%;
+.discover-photo {
+  position: relative;
+  height: 380px;
+  display: flex;
 }
 
-.div-card {
-    overflow-x: auto;
-    max-width: 100vw !important;
-    white-space: nowrap;
-    overflow-y: hidden;
-    padding-top: 16px;
-    padding-bottom: 16px !important;
-    margin-bottom: 0px !important;
-    margin-left: clamp(16px, 5vw, 64px);
-    margin-right: clamp(16px, 5vw, 64px);
+.discover-photo .avatar {
+  pointer-events: none;
 }
 
-.p1-home{
-    font-family: "Lobster", sans-serif;
-    font-weight: 400;
-    font-style: normal;
-    font-size: 32px;
-    color: #AD0051;
-    margin-top: 32px;
-    margin-left: clamp(16px, 5vw, 64px);
+.discover-craving {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: #ffffff;
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 700;
 }
 
-.p2-home{
-    font-family: "Lobster", sans-serif;
-    font-weight: 400;
-    font-style: normal;
-    font-size: 16px;
-    color: #AD0051;
-    margin-left: clamp(16px, 5vw, 64px);
-    margin-top: 8px;
+.discover-craving svg {
+  color: var(--c-primary);
 }
 
-.p3-home{
-    color: #AD0051;
-    margin-left: clamp(16px, 6vw, 96px);
-    margin-bottom: 16px;
-    font-size: 32px;
+.discover-stamp {
+  position: absolute;
+  top: 24px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  border: 3px solid currentColor;
+  background: rgba(255, 255, 255, 0.9);
+  font-weight: 800;
+  font-size: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.p-match {
-    color: #AD0051;
-    margin-left: 96px;
-    font-size: 32px;
+.discover-stamp.is-like {
+  right: 24px;
+  color: var(--c-primary);
+  transform: rotate(10deg);
 }
 
-
-.category{
-    margin-top: 24px;
+.discover-stamp.is-pass {
+  right: 24px;
+  color: var(--c-muted);
+  transform: rotate(-10deg);
 }
 
-.p-category{
-    margin-top: 16px;
-    margin-bottom: 32px;
-    text-align: center;
+.discover-body {
+  padding: 24px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.div-match{
-    margin-top: 24px;
+.discover-name {
+  font-weight: 800;
+  font-size: 32px;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
 }
 
-.image-match{
-    width: 100%;
-    border-radius: 70px;
+.discover-job {
+  color: var(--c-muted);
+  font-size: 17px;
 }
 
-.icon-category{
-    font-size: 48px;
-    color: #fff;
+.discover-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.circle:hover .icon-category {
-    animation: rotate360 0.5s ease-in-out;
+.discover-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
 }
 
-.div1, .div2, .div3, .div4, .div5, .div6, .div7, .div8{
-    margin-top: 4px;
+.discover-actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding-top: 8px;
 }
 
-@keyframes rotate360 {
-    0% {
-        transform: rotate(0deg);
-    }
-    100% {
-        transform: rotate(360deg);
-    }
+.discover-pass,
+.discover-like {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease;
 }
 
-.active .circle {
-  background-color: #AD0051;
+.discover-pass:hover,
+.discover-like:hover {
+  transform: scale(1.06);
 }
 
-.active .icon-category {
-  color: #fff;
+.discover-pass:disabled,
+.discover-like:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
-.active .p-category {
-  font-weight: bold;
-  color: #AD0051;
+.discover-pass {
+  width: 64px;
+  height: 64px;
+  border: 1.5px solid var(--c-border);
+  background: #ffffff;
+  color: var(--c-muted);
 }
 
-.loading-users {
-    margin-top: 32px;
-    justify-self: center;
+.discover-like {
+  width: 80px;
+  height: 80px;
+  border: none;
+  background: var(--c-primary);
+  color: #ffffff;
+  box-shadow: 0 12px 28px rgba(79, 70, 229, 0.35);
 }
 
-.icon-heart-home{
-    border-radius: 50px;
-    background-color: #AD0051;
-    font-size: 16px!important;
-    color: #fff!important;
-    padding: 4PX;
+.discover-hint {
+  font-size: 14px;
+  color: var(--c-muted-2);
 }
 
-.match-card-image{
-    width: 100%;
-    height: 100%;
-    max-width: 100%;
-    object-fit: cover;
-    border-radius: 70px;
-    display: block;
-    margin-left: auto;
-    margin-right: auto;
+.discover-toast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: var(--c-ink);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  max-width: 560px;
 }
 
-.no-users-home {
-    place-self: center;
-    margin-top: 32px;
+.discover-toast-link,
+.discover-toast-link:hover {
+  color: var(--c-accent);
+  font-weight: 700;
 }
 
-
-@media only screen and (max-width: 320px), only screen and (max-width: 375px), only screen and (max-width: 435px)  {
-    .parent {
-        flex-wrap: nowrap;
-        gap: 16px;
-        overflow-x: auto;
-        overflow-y: hidden !important;
-        -webkit-overflow-scrolling: touch;
-        touch-action: pan-x;
-        justify-content: flex-start !important; /* revert to flex-start to force overflow */
-        scroll-snap-type: x proximity; /* nicer UX when swiping */
-        padding-inline: 12px;
-        box-sizing: border-box;
-        /* force width constraints that create overflow */
-        width: 100% !important;
-        max-width: 100vw !important;
-    }
-
-    /* ensure children don't shrink and snap to center - force min width to create overflow */
-    .parent > * {
-        flex: 0 0 auto !important;
-        display: inline-block !important;
-        scroll-snap-align: center;
-        min-width: 80px !important; /* force minimum width to guarantee overflow */
-        white-space: nowrap !important;
-    }
-
-    /* diagnostic: ensure parent has proper dimensions and constraints */
-    .parent {
-        width: 100% !important;
-        max-width: 100vw !important;
-        min-width: 0 !important;
-    }
-
-    /* force the category containers to take minimum space and create overflow */
-    .parent .div1, .parent .div2, .parent .div3, .parent .div4, 
-    .parent .div5, .parent .div6, .parent .div7, .parent .div8 {
-        min-width: 90px !important;
-        flex-shrink: 0 !important;
-    }
-
-    .div1{
-        margin-left: 16px;
-    }
-
-    .p1-home{
-        font-size: 20px;
-    }
-
-    .p2-home{
-        font-size: 14px;
-        margin-left: 32px;
-        margin-top: 8px;
-    }
-
-    .p3-home{
-        margin-left: 16px;
-        font-size: 20px;
-        padding-bottom: 8px;
-    }
-
-    .p-match {
-        margin-left: 16px;
-        font-size: 20px;
-    }
-
-    .div-card {
-        margin-top: 24px !important;
-        margin-left: 0px;
-        margin-right: 0px;
-    }
-
-    .p-category{
-        margin-top: 8px;
-        margin-bottom: 8px;
-    }
-
-    .icon-category{
-        font-size: 32px;
-    }
-
-    .circle { 
-        width: clamp(44px, 14vw, 70px) !important;
-        height: clamp(44px, 14vw, 70px) !important;
-    }
-
-    .user-image { 
-        width: clamp(56px, 18vw, 80px) !important;
-        height: clamp(56px, 18vw, 80px) !important;
-    }
-
-    .icon-heart-home{
-        font-size: 12px!important;
-        padding: 2px;
-    }
-
-    .icon-category-card {
-        font-size: 16px;
-    }
-
-    .parent-match {
-        margin-top: 24px;
-        width: 100%;
-        padding: 0 8px;
-    }
-
-    /* Responsive pour les matches sur mobile */
-    .circle-match-home {
-        gap: 12px;
-        padding: 12px 0;
-        justify-content: center;
-    }
-    
-    .user-card {
-        width: clamp(50px, 12vw, 70px);
-        height: clamp(50px, 12vw, 70px);
-        min-width: 50px;
-        border-width: 2px;
-    }
-
-    /* Center match cards horizontally on small screens */
-    .parent-match {
-        justify-content: center;
-        align-items: center;
-    }
-
-    .div8{
-        margin-right: 16px;
-    }
-
-    .div-match {
-        margin-top: 24px!important;
-    }
+/* Plus de suggestions */
+.discover-done {
+  width: 100%;
+  max-width: 560px;
+  padding: 56px 40px;
+  border-radius: var(--r-xl);
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
 }
 
-@media only screen and (min-width: 768px) and (max-width: 1024px) {
-    .parent {
-        flex-wrap: nowrap;
-        gap: 16px;
-        overflow-x: auto;
-    }
-
-    .div1{
-        margin-left: 16px;
-    }
-
-    .p1-home{
-        font-size: 20px;
-        margin-left: 32px;
-    }
-
-    .p2-home{
-        font-size: 14px;
-        margin-left: 32px;
-        margin-top: 8px;
-    }
-
-    .p3-home{
-        margin-left: 16px;
-        font-size: 20px;
-        padding-bottom: 4px;
-    }
-
-    .p-match {
-        margin-left: 16px;
-        font-size: 20px;
-    }
-
-    .div-card {
-        margin-left: 0px;
-        margin-right: 0px;
-    }
-
-    .p-category{
-        margin-top: 8px;
-        margin-bottom: 8px;
-    }
-
-    .icon-category{
-        font-size: 32px;
-    }
-
-    /* Matches sur tablette */
-    .circle-match-home {
-        gap: 16px;
-        justify-content: center;
-    }
-    
-    .user-card {
-        width: clamp(60px, 10vw, 75px);
-        height: clamp(60px, 10vw, 75px);
-        min-width: 60px;
-    }
-
-    .user-image { 
-        width: clamp(64px, 11vw, 80px);
-        height: clamp(64px, 11vw, 80px);
-    }
-
-    .icon-heart-home{
-        font-size: 12px!important;
-        padding: 2px;
-    }
-
-    .icon-category-card {
-        font-size: 16px;
-    }
-
-    .parent-match {
-        margin-top: 24px;
-    }
-
-    .div8{
-        margin-right: 16px;
-    }
+.discover-done-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 24px;
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-@media only screen and (max-width: 1440px) {
-    .parent {
-        flex-wrap: nowrap;
-        gap: 16px;
-        overflow-x: auto;
-    }
-
-    .div1{
-        margin-left: 16px;
-    }
-
-    .p3-home{
-        margin-left: 16px;
-        font-size: 20px;
-        padding-bottom: 4px;
-    }
-    .p2-home{
-        font-size: 14px;
-        margin-left: clamp(16px, 5vw, 64px);
-        margin-top: 8px;
-    }
-
-    .p3-home{
-        margin-left: clamp(16px, 5vw, 64px);
-        font-size: 20px;
-    }
-
-    .p-match {
-        margin-left: clamp(16px, 5vw, 64px);
-        font-size: 20px;
-    }
-
-    .div-card {
-        margin-left: 0px;
-        margin-right: 0px;
-    }
-
-    .p-category{
-        margin-top: 8px;
-        margin-bottom: 8px;
-    }
-
-    .icon-category{
-        font-size: 32px;
-    }
-
-    .user-image { 
-        width: clamp(64px, 9vw, 80px);
-        height: clamp(64px, 9vw, 80px);
-    }
-
-    .icon-heart-home{
-        font-size: 12px!important;
-        padding: 2px;
-    }
-
-    .icon-category-card {
-        font-size: 16px;
-    }
-
-    .parent-match {
-        margin-top: 24px;
-    }
-
-    .div8{
-        margin-right: 16px;
-    }
-
-    .category, .div-match{
-        margin-top: 16px;
-    }
+.discover-done-title {
+  font-weight: 800;
+  font-size: 28px;
+  letter-spacing: -0.03em;
 }
 
-@media only screen and (min-width: 1440px) {
-
-    .p-category{
-        margin-top: 8px;
-        margin-bottom: 8px;
-    }
-
-    .div-match, .category{
-        margin-top: 16px;
-    }
-
-    /* Matches sur grand écran */
-    .circle-match-home {
-        gap: 20px;
-        justify-content: center;
-    }
-    
-    .user-card {
-        width: clamp(80px, 6vw, 90px);
-        height: clamp(80px, 6vw, 90px);
-        min-width: 80px;
-    }
+.discover-done p {
+  max-width: 380px;
 }
 
-@media only screen and (min-height: 600px) and (max-height: 799px) {
-
-    .p1-home{
-        margin-left: 16px!important;
-        margin-top: 16px!important; 
-    }
-
-    .p2-home{
-        margin-left: 16px!important;
-    }
-
-    .category{
-        margin-top: 12px!important;
-    }
-  
-    .div-card{
-        padding-top: 8px;
-        padding-bottom: 8px;
-    }
-
-    .card{
-        max-height: clamp(160px, 35vh, 260px) !important;
-    }
-
-    .card-image{
-        height: 50%!important;
-    }
-
-    .card-content{
-        padding-top: 8px!important;
-    }
-
-    .parent-match{
-        margin-top: 0px!important;
-    }
+.discover-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 6px;
 }
 
-@media only screen and (min-width: 1000px) and (max-width: 1024px) and (min-height: 590px) and (max-height: 610px) {
-    .p3-home{
-        margin-bottom: 4px;
-    }
-
-    .div-card{
-        padding-top: 4px;
-        padding-bottom: 4px;
-    }
-
-    .card{
-        width: 130px !important;
-        max-height: clamp(140px, 32vh, 220px) !important;
-    }
-
-    .category{
-        margin-top: 8px !important;
-    }
+/* Colonne de droite */
+.discover-aside {
+  flex: 1 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-@media only screen and (min-width: 1250) and (max-width: 1350px) and (min-height: 750px) and (max-height: 850px) {
-    .p3-home{
-        margin-bottom: 4px;
-    }
+.discover-latest {
+  padding: 24px;
+  border-radius: var(--r-card);
+  background: var(--c-primary);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
 
-    .div-card{
-        padding-top: 4px;
-        padding-bottom: 4px;
-    }
+.discover-latest-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-on-primary-muted);
+}
 
-    .card{
-        width: 130px !important;
-        max-height: clamp(140px, 32vh, 220px) !important;
-    }
+.discover-latest-title {
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
 
-    .category{
-        margin-top: 8px !important;
-    }
+.discover-latest-text {
+  color: var(--c-on-primary-muted);
+  font-size: 15px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 2px;
+}
+
+.discover-matches {
+  padding: 24px;
+  border-radius: var(--r-card);
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.discover-matches-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+.discover-matches-head h2 {
+  font-weight: 800;
+  font-size: 19px;
+}
+
+.discover-matches-head a {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.discover-match {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  margin: 0 -8px;
+  border-radius: 16px;
+  text-decoration: none;
+  color: var(--c-ink);
+}
+
+.discover-match:hover {
+  background: var(--c-bg);
+  color: var(--c-ink);
+}
+
+.discover-match-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.discover-match-name {
+  font-weight: 700;
+}
+
+.discover-match-last {
+  font-size: 14px;
+  color: var(--c-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.discover-empty {
+  font-size: 15px;
+}
+
+@media (max-width: 640px) {
+  .discover {
+    padding-top: 24px;
+  }
+
+  .discover-photo {
+    height: 320px;
+  }
+
+  .discover-name {
+    font-size: 26px;
+  }
+
+  .discover-done {
+    padding: 40px 24px;
+  }
 }

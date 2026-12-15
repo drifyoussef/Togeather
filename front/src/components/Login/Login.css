@@ -1,131 +1,112 @@
-.div-login {
+.login {
+  min-height: 100vh;
+  background: var(--c-surface);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+}
+
+.login-panel {
+  background: var(--c-primary);
+  color: #ffffff;
+  padding: 40px 56px 56px;
   display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+  min-height: 360px;
+}
+
+.login-panel .tg-logo {
+  align-self: flex-start;
+}
+
+.login-panel-text {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 520px;
+}
+
+.login-panel-title {
+  font-weight: 800;
+  font-size: clamp(36px, 4.4vw, 60px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.login-panel-lead {
+  font-size: 18px;
+  color: var(--c-primary-soft);
+}
+
+.login-panel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.login-panel-chips span {
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.login-panel-chips span.is-accent {
+  background: var(--c-accent);
+  color: var(--c-ink);
+}
+
+.login-form-side {
+  display: flex;
+  align-items: center;
   justify-content: center;
-  align-items: center;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  flex-direction: column;
-  height: 100%;
+  padding: 56px 32px;
 }
 
-form {
-  display: flex;
-  flex-direction: column;
-  width: 300px;
-  padding: 20px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  background-color: #f9f9f9;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
+.login-form {
   width: 100%;
-  margin-bottom: 15px;
-}
-
-label {
+  max-width: 400px;
   display: flex;
   flex-direction: column;
-  font-weight: bold;
-  margin-bottom: 5px;
+  gap: 22px;
 }
 
-input[type="text"],
-input[type="email"],
-input[type="password"] {
-  width: 100%;
-  padding: 8px;
-  margin-top: 5px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  box-sizing: border-box;
-}
-
-.password-input-container {
-  position: relative;
+.login-head {
   display: flex;
-  align-items: center;
-}
-
-.password-input-container input {
-  padding-right: 40px;
-}
-
-.password-toggle-btn {
-  position: absolute;
-  right: 10px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #AD0051;
-  padding: 0;
-  margin: 0;
-  width: auto;
-  height: auto;
-  font-size: 16px;
-  z-index: 1;
-  margin-top: 8px;
-}
-
-button {
-  margin-top: 16px;
-  width: 100%;
-  padding: 10px;
-  border: none;
-  border-radius: 4px;
-  background-color: #AD0051;
-  color: white;
-  font-size: 16px;
-  cursor: pointer;
-}
-
-button:hover {
-  background-color: #470021;
-}
-
-.my-swal-confirm {
-  background: #ad0051;
-  color: #fff;
-  border-radius: 4px;
-  padding: 8px 24px;
-  font-size: 16px;
-  border: none;
-  margin: 0 8px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.my-swal-confirm:hover {
-  background: #470021;
-}
-
-.no-account {
-  display: flex;
+  flex-direction: column;
   gap: 8px;
-  margin-top: 16px;
 }
 
-.create-account {
-  margin: 0;
-  width: fit-content;
-  padding: 0;
-  background: transparent;
-  color: #AD0051;
-  text-decoration: underline;
+.login-head a {
+  font-weight: 600;
 }
 
-.create-account:hover {
-  color: #470021;
-  background: transparent;
+.login-title {
+  font-weight: 700;
+  font-size: 36px;
+  letter-spacing: -0.02em;
 }
 
-@media only screen and (max-width: 320px), only screen and (max-width: 375px), only screen and (max-width: 435px)  {
-
-form{
-  width: 230px;
+.login-terms {
+  font-size: 13px;
+  color: var(--c-muted-2);
+  text-align: center;
 }
 
+.login-terms a {
+  color: var(--c-muted-2);
 }
 
+@media (max-width: 640px) {
+  .login-panel {
+    padding: 28px 24px 32px;
+    gap: 28px;
+    min-height: 0;
+  }
+
+  .login-form-side {
+    padding: 40px 20px;
+  }
+}

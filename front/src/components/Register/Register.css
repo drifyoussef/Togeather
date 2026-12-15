@@ -1,293 +1,193 @@
-.div-register {
+.register {
+  padding: 32px 0 24px;
+}
+
+.register-inner {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 24px;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-top: 32px;
-  margin-bottom: 32px;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.register-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.register-title {
+  font-weight: 800;
+  font-size: 44px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.register-lead {
+  font-size: 17px;
 }
 
 .register-form {
+  background: var(--c-surface);
+  border-radius: var(--r-card);
+  padding: 40px;
   display: flex;
   flex-direction: column;
-  width: 400px;
-  padding: 20px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  background-color: #f9f9f9;
+  gap: 36px;
+  box-shadow: 0 1px 0 var(--c-line);
 }
 
-.form-group {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  margin-bottom: 15px;
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  font-weight: bold;
-  margin-bottom: 5px;
-}
-
-input[type="text"],
-input[type="email"],
-input[type="date"],
-input[type="password"] {
-  width: 100%;
-  padding: 8px;
-  margin-top: 5px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  box-sizing: border-box;
-}
-
-.password-input-container {
-  position: relative;
+.register-photo {
   display: flex;
   align-items: center;
+  gap: 20px;
 }
 
-.password-input-container input {
-  padding-right: 40px;
-}
-
-.password-toggle-btn {
-  position: absolute;
-  right: 10px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #AD0051;
-  padding: 0;
-  margin: 0;
-  width: auto;
-  height: auto;
-  font-size: 16px;
-  z-index: 1;
-  margin-top: 8px;
-}
-
-.password-toggle-btn:hover {
-  color: #470021;
-  background-color: transparent;
-}
-
-button {
-  margin-top: 16px;
-  width: 100%;
-  padding: 10px;
-  border: none;
-  border-radius: 4px;
-  background-color: #AD0051;
-  color: white;
-  font-size: 16px;
-  cursor: pointer;
-}
-
-.labelInputs, .labelInputsSeen{
-  display: flex;
-  place-content: space-evenly;
-}
-
-.genderLabel{
-  margin-top: 8px;
-  margin-bottom: 8px;
-  font-weight: bold;
-}
-
-input[type="radio"] {
-  margin-top: 8px;
-  appearance: none;
-  width: 20px;
-  height: 20px;
-  border: 2px solid #AD0051;
+.register-photo-preview {
+  width: 88px;
+  height: 88px;
   border-radius: 50%;
-  outline: none;
-  cursor: pointer;
-  position: relative;
-  align-self: center;
-}
-
-input[type="radio"]:checked::before {
-  content: '';
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background-color: #AD0051;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-
-input[type="radio"]:hover {
-  border-color: #AD0051;
-}
-
-.favoriteCategory{
-  margin-top: 8px;
-}
-
-.passionTag{
-  background-color: #AD0051;
-  color: #fff;
-  width: fit-content;
-  padding: 8px;
-  margin-top: 8px;
-  border-radius: 50px;
-}
-
-.remove:hover{
-  cursor: pointer;
-}
-
-.passionContainer{
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.user-image{
-  display: flex;
+  align-items: center;
   justify-content: center;
-  align-items: center;
-  background-color: gray;
-  width: clamp(64px, 12vw, 100px);
-  height: clamp(64px, 12vw, 100px);
-  border-radius: 50%;
-  margin-bottom: 16px;
-  align-self: center;
-  position: relative; /* Add this */
+  flex-shrink: 0;
+  overflow: hidden;
 }
 
-.user-img {
+.register-photo-preview img {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
   object-fit: cover;
 }
 
-.edit-button-container {
-  position: absolute;
-  top: 0;
-  right: 0;
-  background-color: white;
-  border-radius: 50%;
-  padding: 4px;
-  cursor: pointer;
-  width: 20px;
-  height: 20px;
-  text-align: center;
-  transition: background-color 0.3s ease;
-}
-
-.edit-button {
-  color: #AD0051;
-  transition: color 0.3s ease;
-}
-
-.edit-button-container:hover {
-  background-color: #AD0051;
-  .edit-button {
-    color: white;
-  }
-}
-
-.accept-terms{
-  font-weight: bold;
-  flex: 1;
-  gap: 4px;
-  flex-flow: row;
-}
-
-.terms-div{
+.register-photo-actions {
   display: flex;
-  gap: 8px;
-  margin-top: 16px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
-.keypoint-terms{
-  font-weight: bold;
-  margin-top: 8px;
-  margin-bottom: 8px;
+.register-photo-actions label:focus-within {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
 }
 
-.data-collected{
-  font-weight: bold;
+.register-hint {
+  font-size: 13px;
+  color: var(--c-muted-2);
 }
 
-.user-img-register {
-  width: clamp(120px, 20vw, 150px);
-  height: clamp(120px, 20vw, 150px);
-  border-radius: 50%;
-  object-fit: cover;
+.register-two-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 24px;
 }
 
-@media only screen and (min-height: 568px) and (max-height: 812px) {
+.register-two-cols legend {
+  margin-bottom: 10px;
+}
+
+.register-submit {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 4px;
+}
+
+.register-terms-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--c-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Fenêtre modale (react-modal) */
+.tg-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(24, 24, 27, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.tg-modal {
+  width: 100%;
+  max-width: 680px;
+  max-height: calc(100vh - 40px);
+  background: var(--c-surface);
+  border-radius: var(--r-card);
+  display: flex;
+  flex-direction: column;
+  outline: none;
+  overflow: hidden;
+}
+
+.tg-modal-head,
+.tg-modal-foot {
+  padding: 20px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tg-modal-head {
+  border-bottom: 1px solid var(--c-line);
+}
+
+.tg-modal-foot {
+  border-top: 1px solid var(--c-line);
+  justify-content: flex-end;
+}
+
+.tg-modal-body {
+  padding: 24px 28px;
+  overflow-y: auto;
+  color: var(--c-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tg-modal-body h3 {
+  margin: 12px 0 0;
+  color: var(--c-ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.tg-modal-body ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tg-modal-body strong {
+  color: var(--c-ink);
+}
+
+@media (max-width: 640px) {
+  .register-inner {
+    padding: 0 16px;
+  }
+
+  .register-title {
+    font-size: 34px;
+  }
 
   .register-form {
-    width: 100%;
-    max-width: 420px;
-    height: auto;
-    max-height: clamp(420px, 80vh, 720px);
-    overflow-y: auto;
+    padding: 24px 20px;
+    gap: 28px;
   }
-
-  .passionInput {
-    min-height: fit-content;
-  }
-
 }
-
-@media only screen and (max-width: 320px), only screen and (max-width: 375px), only screen and (max-width: 435px) {
-
-  .name-firstname-div, .email-password-div {
-    display: block;
-  }
-
-
-  label[name="name"], label[name="firstname"], label[name="email"], label[name="password"] {
-      margin-top: 8px;
-  }
-
-  ::-webkit-scrollbar {
-    width: 12px;
-    height: 12px;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background-color: #AD0051;
-    border-radius: 6px;
-    border: 3px solid #fff;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: #fff;
-    border-radius: 6px;
-    box-shadow: inset 0 0 6px rgba(0,0,0,0.1);
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background-color: #470021;
-    cursor: pointer;
-  }
-
-  .register-form {
-    width: 100%;
-    max-width: 280px;
-    height: auto;
-    max-height: clamp(320px, 70vh, 560px);
-    overflow-y: auto;
-  }
-
-  .passionInput {
-    min-height: fit-content;
-  }
-  
-  .accept-terms{
-    flex-flow: column;
-  }
-  
-}
-

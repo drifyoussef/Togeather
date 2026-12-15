@@ -1,88 +1,51 @@
-/* Conteneur principal */
 .cgu-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    max-width: 800px;
-    margin: auto;
-    background-color: #fff;
-    margin-top: 16px;
-    height: inherit;
-  }
-  
-  /* Contenu */
-  .cgu-content {
-    max-width: 800px;
-    background: #fff;
-    border-radius: 10px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    padding: 20px 30px;
-  }
-  
-  .main-title {
-    font-size: 24px;
-    color: #AD0051;
-    margin-bottom: 20px;
-  }
-  
-  .section-title {
-    font-size: 18px;
-    color: #333;
-    margin-bottom: 10px;
-  }
-  
-  .section-text {
-    font-size: 16px;
-    color: #555;
-    line-height: 1.6;
-    margin-bottom: 20px;
-  }
-  
-  .footer {
-    font-size: 14px;
-    color: #555555;
-    text-align: center;
-  }
-  
-  @media only screen and (max-width: 320px), only screen and (max-width: 375px), only screen and (max-width: 430px) {
-
-    .cgu-container {
-      padding: 16px!important;
-    }
-
-    .cgu-content {
-      height: auto !important;
-      max-height: clamp(240px, 60vh, 480px) !important;
-      overflow-y: auto !important;
-    }
-
+  padding: 40px 20px 0;
 }
 
-@media only screen and (min-width: 768px) {
-
-  .cgu-container {
-    padding: 16px!important;
-  }
-
-  .cgu-content {
-    height: auto !important;
-    max-height: clamp(240px, 60vh, 480px) !important;
-    overflow-y: auto !important;
-  }
-
+.cgu-content {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px;
+  border-radius: var(--r-card);
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: var(--c-muted);
 }
 
-@media only screen and (min-width: 500px) and (max-width: 768px) and (min-height: 700px) and (max-height: 900px) {
+.cgu-content .main-title {
+  color: var(--c-ink);
+  font-weight: 800;
+  font-size: clamp(28px, 3.4vw, 38px);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
 
-  .cgu-container {
-    padding: 16px!important;
-  }
+.cgu-content .section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
+.cgu-content .section-title {
+  color: var(--c-ink);
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.cgu-content .section-text {
+  line-height: 1.6;
+}
+
+.cgu-content > p:last-child {
+  padding-top: 16px;
+  border-top: 1px solid var(--c-line);
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
   .cgu-content {
-    height: auto !important;
-    max-height: clamp(240px, 60vh, 480px) !important;
-    overflow-y: auto !important;
+    padding: 28px 20px;
   }
-
 }

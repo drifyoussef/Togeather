@@ -1,0 +1,115 @@
+/* Logo */
+.tg-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  text-decoration: none;
+  color: var(--c-ink);
+}
+
+.tg-logo:hover {
+  color: var(--c-ink);
+}
+
+.tg-logo-mark {
+  flex-shrink: 0;
+  color: var(--c-primary);
+}
+
+.tg-logo-text {
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.tg-logo.is-inverted,
+.tg-logo.is-inverted:hover {
+  color: #ffffff;
+}
+
+.tg-logo.is-inverted .tg-logo-mark {
+  color: #ffffff;
+}
+
+/* Écrans système */
+.status-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 20px;
+}
+
+.status-card {
+  width: 100%;
+  max-width: 600px;
+  background: var(--c-surface);
+  border-radius: var(--r-card);
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.status-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-icon.tone-soft {
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
+}
+
+.status-icon.tone-primary {
+  background: var(--c-primary);
+  color: #ffffff;
+}
+
+.status-icon.tone-danger {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.status-icon.tone-neutral {
+  background: var(--c-seg);
+  color: var(--c-ink);
+}
+
+.status-title {
+  margin-top: 4px;
+  font-weight: 700;
+  font-size: 28px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.status-text {
+  color: var(--c-muted);
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.status-text strong {
+  color: var(--c-ink);
+}
+
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+  .status-card {
+    padding: 28px;
+  }
+}

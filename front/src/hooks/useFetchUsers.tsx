@@ -174,5 +174,5 @@ export const useFetchUsers = () => {
     }
   }, [currentUser, users]);
 
-  return { users, preferredGender, mutualMatches, filteredUsers };
+  return { users, preferredGender, mutualMatches, filteredUsers, currentUser };
 };

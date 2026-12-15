@@ -1,696 +1,497 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import "./UserMessages.css";
-import { useFetchUsers } from "../../hooks/useFetchUsers";
-import { UserModel } from "../../models/User.model";
-import { useNavigate, useParams } from "react-router-dom";
-import { MdDelete } from "react-icons/md";
-import { IoArrowBack } from "react-icons/io5";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import io from "socket.io-client";
-import Swal from "sweetalert2";
-import { IoChatbubbleEllipsesOutline } from "react-icons/io5";
-import { useImageFallback } from "../../hooks/useImageFallback";
+import Swal from "../../utils/swal";
+import { useFetchUsers } from "../../hooks/useFetchUsers";
+import { useMyMessages, ChatMessage } from "../../hooks/useMyMessages";
+import { UserModel } from "../../models/User.model";
+import Avatar from "../ui/Avatar";
+import { ArrowLeft, Chat, Flag, Search, Send, Trash } from "../ui/Icons";
+import { formatDayLabel, formatShortDate, formatTime } from "../../utils/display";
 
-// Configuration Socket.io avec debugging explicite
-// Utilise la même URL que l'API, Socket.io sera sur /socket.io/
+// Socket.io : même URL que l'API (le proxy Nginx sert /socket.io en production)
 const socketUrl = process.env.REACT_APP_API_URL || "http://localhost:4000";
-console.log("🔍 Tentative de connexion Socket à:", socketUrl);
-
-// Correction : path doit être '/socket.io' pour https://togeather.fr/api si Nginx redirige /socket.io/
 const socket = io(socketUrl, {
   withCredentials: true,
   autoConnect: true,
   transports: ["polling", "websocket"],
   forceNew: true,
-  path: "/socket.io", // IMPORTANT : correspond à l'URL proxy Nginx
-});
-console.log("🔌 Socket configuré pour:", socketUrl);
-
-// Logs détaillés pour debugging
-socket.on("connect", () => {
-  console.log("✅ Socket connecté avec succès, ID:", socket.id);
-  console.log("🔗 Transport utilisé:", socket.io.engine.transport.name);
-});
-
-socket.on("disconnect", (reason) => {
-  console.log("❌ Socket déconnecté, raison:", reason);
+  path: "/socket.io",
 });
 
 socket.on("connect_error", (error) => {
-  console.error("🚫 Erreur de connexion Socket:", error);
-  console.error("🔍 Message d'erreur:", error.message);
+  console.error("Erreur de connexion Socket:", error.message);
 });
 
+const isBetween = (m: ChatMessage, a?: string | null, b?: string | null) =>
+  (m.sender?._id === a && m.receiver?._id === b) || (m.sender?._id === b && m.receiver?._id === a);
+
+const MOBILE_QUERY = "(max-width: 860px)";
+
 export default function UserMessages() {
-  // Récupérer l'ID de l'utilisateur
   const { id } = useParams();
-  // Récupérer les matchs mutuels
-  const { mutualMatches } = useFetchUsers();
   const navigate = useNavigate();
-  // Récupérer l'ID de l'utilisateur connecté
-  const connectedUserId = localStorage.getItem("currentUserId");
-  // Récupérer le prénom de l'utilisateur connecté
-  //const connectedFirstname = localStorage.getItem("firstname");
+  const { mutualMatches } = useFetchUsers();
+  const { lastByUser, loaded: previewsLoaded } = useMyMessages();
+  const me = localStorage.getItem("currentUserId");
 
-  //console.log(connectedUserId, "CONNECTED USER ID FROM USERMESSAGES");
-  //console.log(connectedFirstname, "CONNECTED FIRSTNAME FROM USERMESSAGES");
-
-  // Définir le type Message
-  interface Message {
-    _id: string;
-    content: string;
-    createdAt: string;
-    sender: UserModel;
-    receiver: UserModel;
-  }
-
-  // Charger les messages (state par défaut tableau vide: [])
-  const [messages, setMessages] = useState<Message[]>([]);
-  // Charger le nouveau message (state par défaut: "")
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
-  // Charger le rechargement (state par défaut: false)
-  const [reload, setReload] = useState(false);
-  // Charger l'utilisateur sélectionné (state par défaut: null)
-  const [selectedUser, setSelectedUser] = useState<UserModel | null>(null);
-  // Charger la visibilité du chat (state par défaut: false pour le responsive mobile)
-  const [isChatVisible, setIsChatVisible] = useState(false);
-  // Charger le message survolé (state par défaut: null)
-  const [hoveredMessage, setHoveredMessage] = useState<string | null>(null);
-  // Détecter si on est sur mobile
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
-
-  // State local pour les matchs affichés
   const [displayedMatches, setDisplayedMatches] = useState<UserModel[]>([]);
-  //etat chargement des messages
-  const [isFetchingMessages, setIsisFetchingMessages] = useState(true);
+  const [matchesReady, setMatchesReady] = useState(false);
+  const [isFetchingMessages, setIsFetchingMessages] = useState(true);
+  const [search, setSearch] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const { handleImageError } = useImageFallback();
-
-  // Synchronise displayedMatches avec mutualMatches
   useEffect(() => {
     setDisplayedMatches(mutualMatches);
+    if (mutualMatches.length > 0) setMatchesReady(true);
   }, [mutualMatches]);
 
-  // Gérer le redimensionnement pour détecter mobile
+  // Les matchs peuvent être vides pour de vrai : on arrête d'attendre après un court délai
   useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth <= 768);
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const t = window.setTimeout(() => setMatchesReady(true), 1500);
+    return () => window.clearTimeout(t);
   }, []);
 
-  // Fonction pour récupérer les messages globaux
-  const fetchMessages = async () => {
-    try {
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/messages`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-      const data = await response.json();
-      setMessages(data);
-    } catch (error) {
-      console.error("Error fetching messages:", error);
-    }
-  };
-
-  // Utiliser le hook useEffect pour charger les messages
   useEffect(() => {
-    if (reload) {
-      fetchMessages();
-      setReload(false);
-    }
-  }, [reload]);
+    const mq = window.matchMedia(MOBILE_QUERY);
+    const onChange = () => setIsMobile(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
-  // Utiliser le hook useEffect pour charger les messages par id
+  const selectedUser = displayedMatches.find((u) => u._id === id) || null;
+
+  // Messages de la conversation ouverte + réception en temps réel
   useEffect(() => {
-    // Connexion manuelle au socket
+    if (!id) {
+      setMessages([]);
+      setIsFetchingMessages(false);
+      return;
+    }
     socket.connect();
+    if (me) socket.emit("join", me);
 
-    // S'identifier auprès du serveur socket
-    if (connectedUserId) {
-      console.log("🔌 Connexion socket pour utilisateur:", connectedUserId);
-      socket.emit("join", connectedUserId);
-    }
+    let cancelled = false;
+    setMessages([]); // ne pas garder les messages de la conversation précédente
+    setIsFetchingMessages(true);
+    fetch(`${process.env.REACT_APP_API_URL}/messages/${id}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+    })
+      .then((response) => response.json())
+      .then((data: ChatMessage[]) => {
+        if (!cancelled) setMessages(data.filter((m) => isBetween(m, id, me)));
+      })
+      .catch((error) => console.error("Error fetching messages:", error))
+      .finally(() => !cancelled && setIsFetchingMessages(false));
 
-    const fetchUserMessages = async () => {
-      setIsisFetchingMessages(true);
-      try {
-        const response = await fetch(
-          `${process.env.REACT_APP_API_URL}/messages/${id}`,
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
-          }
-        );
-        const data = await response.json();
-
-        // CORRECTION 1: Filtrer les messages pour cette conversation seulement
-        const filteredMessages = data.filter(
-          (message: Message) =>
-            (message.sender &&
-              message.sender._id === id &&
-              message.receiver &&
-              message.receiver._id === connectedUserId) ||
-            (message.sender &&
-              message.sender._id === connectedUserId &&
-              message.receiver &&
-              message.receiver._id === id)
-        );
-        setMessages(filteredMessages);
-      } catch (error) {
-        console.error("Error fetching messages:", error);
-      } finally {
-        setIsisFetchingMessages(false);
-      }
-    };
-
-    // Charger les messages de l'utilisateur
-    fetchUserMessages();
-
-    // CORRECTION 2: WebSocket pour recevoir les messages avec filtrage
-    socket.on("receiveMessage", (message: any) => {
-      console.log("🔔 Message reçu via socket:", message);
-      console.log("👥 Pour conversation entre:", connectedUserId, "et", id);
-
-      // Vérifier que le message appartient à la conversation active
-      const isForCurrentConversation =
-        (message.sender &&
-          message.sender._id === id &&
-          message.receiver &&
-          message.receiver._id === connectedUserId) ||
-        (message.sender &&
-          message.sender._id === connectedUserId &&
-          message.receiver &&
-          message.receiver._id === id);
-
-      if (isForCurrentConversation) {
-        console.log("✅ Message ajouté à la conversation:", message.content);
-        setMessages((prevMessages) => [...prevMessages, message]);
-      } else {
-        console.log("❌ Message ignoré car pas pour cette conversation");
-        console.log(
-          "   Sender:",
-          message.sender?._id,
-          "Receiver:",
-          message.receiver?._id
-        );
+    socket.on("receiveMessage", (message: ChatMessage) => {
+      if (isBetween(message, id, me)) {
+        setMessages((prev) => (prev.some((m) => m._id === message._id) ? prev : [...prev, message]));
       }
     });
 
-    // Nettoyer le socket
     return () => {
+      cancelled = true;
       socket.off("receiveMessage");
     };
-  }, [id, connectedUserId]); // CORRECTION 3: Ajouter connectedUserId aux dépendances
+  }, [id, me]);
 
-  // Utiliser le hook useEffect pour charger l'utilisateur sélectionné
+  // Sur ordinateur, ouvrir directement la conversation la plus récente
+  const sortedMatches = useMemo(() => {
+    // Dernier message réel de chaque conversation : aperçu chargé au départ, ou message plus récent
+    // échangé ici. On ne garde que les messages entre moi et cette personne, pour qu'un message
+    // d'une autre conversation encore affichée ne fasse pas remonter un match au changement.
+    const time = (m?: ChatMessage) => (m ? new Date(m.createdAt).getTime() : -Infinity);
+    const lastFor = (userId: string) =>
+      messages
+        .filter((m) => isBetween(m, userId, me))
+        .reduce<ChatMessage | undefined>((latest, m) => (time(m) > time(latest) ? m : latest), lastByUser[userId]);
+    return displayedMatches
+      .map((u) => ({ user: u, last: lastFor(u._id) }))
+      .sort((a, b) => {
+        if (!a.last && !b.last) return 0;
+        if (!a.last) return 1;
+        if (!b.last) return -1;
+        return new Date(b.last.createdAt).getTime() - new Date(a.last.createdAt).getTime();
+      });
+  }, [displayedMatches, lastByUser, messages, me]);
+
   useEffect(() => {
-    const selectedUserId = localStorage.getItem("selectedUserId");
-    if (selectedUserId && mutualMatches) {
-      const user = mutualMatches.find((user) => user._id === selectedUserId);
-      //console.log("selectedUserId :", selectedUserId);
-      //console.log("selectedUser :", user?.firstname);
-      if (user) {
-        setSelectedUser(user);
-      }
+    if (!id && !isMobile && previewsLoaded && sortedMatches.length > 0) {
+      navigate(`/messages/${sortedMatches[0].user._id}`, { replace: true });
     }
-  }, [mutualMatches]);
+  }, [id, isMobile, previewsLoaded, sortedMatches, navigate]);
 
-  // Fonction pour envoyer un message
-  const handleSendMessage = async () => {
-    if (newMessage.trim() === "") return;
+  // Défilement vers le dernier message
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [messages, id]);
+
+  useEffect(() => setMenuOpen(false), [id]);
+
+  // Envoyer un message
+  const handleSendMessage = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (newMessage.trim() === "" || !id) return;
 
     const messageData = {
-      content: newMessage,
-      senderId: connectedUserId,
-      sender: { _id: connectedUserId },
+      content: newMessage.trim(),
+      senderId: me,
+      sender: { _id: me },
       receiverId: id,
-      receiver: { _id: id }, // CORRECTION 4: Ajouter le receiver
+      receiver: { _id: id },
     };
 
     try {
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/messages`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-          body: JSON.stringify(messageData),
-        }
-      );
-
-      if (response.ok) {
-        const sentMessage = await response.json();
-
-        // CORRECTION 7: S'assurer que le sender est bien défini avec l'ID correct
-        const messageToAdd = {
-          ...sentMessage,
-          sender: { _id: connectedUserId },
-          receiver: { _id: id },
-        };
-
-        // CORRECTION 5: Ajouter immédiatement le message envoyé avec les bonnes infos
-        setMessages((prevMessages) => [...prevMessages, messageToAdd]);
-
-        // CORRECTION 6: Émettre le message via socket pour le destinataire
-        console.log("📤 Émission du message via socket:", messageToAdd);
-        console.log("👤 Vers utilisateur:", id);
-        socket.emit("sendMessage", messageToAdd);
-
-        setNewMessage("");
-        // Supprimer setReload(true) car on met à jour directement
-      } else {
-        console.error("Failed to send message");
-      }
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/messages`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+        body: JSON.stringify(messageData),
+      });
+      if (!response.ok) throw new Error("Failed to send message");
+      const sentMessage = await response.json();
+      const messageToAdd = { ...sentMessage, sender: { _id: me }, receiver: { _id: id } };
+      setMessages((prev) => (prev.some((m) => m._id === messageToAdd._id) ? prev : [...prev, messageToAdd]));
+      socket.emit("sendMessage", messageToAdd);
+      setNewMessage("");
+      inputRef.current?.focus();
     } catch (error) {
       console.error("Error sending message:", error);
     }
   };
 
-  // Fonction pour gérer le clic sur un utilisateur
-  const handleUserClick = (user: UserModel) => {
-    setSelectedUser(user);
-    localStorage.setItem("selectedUserId", user._id);
-    navigate(`/messages/${user._id}`);
-    setIsChatVisible(true); // Show chat-container on user click
-    //console.log(setIsChatVisible, "SETISCHATVISIBLE");
-  };
-
-  // Fonction pour revenir à la liste des matches (mobile)
-  const handleBackToMatches = () => {
-    setIsChatVisible(false);
-    // Ne pas réinitialiser selectedUser ni supprimer selectedUserId
-    // L'utilisateur reste sélectionné visuellement dans la liste
-    // navigate vers /messages avec l'ID pour garder l'URL cohérente
-    if (selectedUser) {
-      navigate(`/messages/${selectedUser._id}`);
-    } else {
-      navigate("/messages");
-    }
-  };
-
-  useEffect(() => {
-    const isMobile = window.innerWidth <= 768; // adapte le breakpoint si besoin
-    if (id) {
-      if (!isMobile) {
-        setIsChatVisible(true); // Desktop : ouvre direct la conversation
-      } else {
-        setIsChatVisible(false); // Mobile : affiche d'abord la box-match
-      }
-    }
-  }, [id]);
-
-  // Fonction pour récupérer le dernier message
-  const getLatestMessage = (userId: string) => {
-    if (!connectedUserId) {
-      console.error("connectedUserId is null or undefined");
-      return { content: "", sender: null };
-    }
-
-    // Filtrer les messages de l'utilisateur
-    const userMessages = messages.filter(
-      (message) =>
-        (message.sender &&
-          message.sender._id === userId &&
-          message.receiver &&
-          message.receiver._id === connectedUserId) ||
-        (message.sender &&
-          message.sender._id === connectedUserId &&
-          message.receiver &&
-          message.receiver._id === userId)
-    );
-
-    // Si aucun message n'est trouvé
-    if (userMessages.length === 0) return { content: "", sender: null };
-
-    // Trouver le dernier message
-    const latestMessage = userMessages.reduce((latest, current) =>
-      new Date(latest.createdAt) > new Date(current.createdAt)
-        ? latest
-        : current
-    );
-
-    // Retourner le dernier message
-    return { content: latestMessage.content, sender: latestMessage.sender };
-  };
-
+  // Supprimer la conversation (et le match)
   const handleDeleteConversation = async (userId: string) => {
+    const target = displayedMatches.find((u) => u._id === userId);
+    const result = await Swal.fire({
+      title: target ? `Supprimer le match avec ${target.firstname} ?` : "Supprimer la conversation ?",
+      text: "Tous les messages et votre match seront effacés. Cette action est irréversible.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Supprimer",
+      cancelButtonText: "Annuler",
+      confirmButtonColor: "#B3361B",
+    });
+    if (!result.isConfirmed) return;
+
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/conversations/${userId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          method: "DELETE",
-        }
-      );
-      if (response.ok) {
-        setDisplayedMatches((prev) => {
-          const updated = prev.filter((user) => user._id !== userId);
-          // Sélection automatique du match au-dessus
-          if (updated.length > 0) {
-            const oldIndex = prev.findIndex((user) => user._id === userId);
-            const newIndex = oldIndex > 0 ? oldIndex - 1 : 0;
-            const newSelected = updated[newIndex];
-            setSelectedUser(newSelected);
-            setIsChatVisible(true);
-            localStorage.setItem("selectedUserId", newSelected._id);
-            navigate(`/messages/${newSelected._id}`);
-          } else {
-            setSelectedUser(null);
-            setIsChatVisible(false);
-            localStorage.removeItem("selectedUserId");
-          }
-          return updated;
-        });
-        // Mets à jour les messages (retire ceux liés à ce user)
-        setMessages((prev) =>
-          prev.filter(
-            (msg) =>
-              !(
-                (msg.sender && msg.sender._id === userId) ||
-                (msg.receiver && msg.receiver._id === userId)
-              )
-          )
-        );
-        // Eventuel event pour UserProfile
-        if (window.location.pathname === `/profile/${userId}`) {
-          window.dispatchEvent(new CustomEvent("forceUnlike"));
-        }
-      } else {
-        console.error("Erreur lors de la suppression de la conversation");
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/conversations/${userId}`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+        method: "DELETE",
+      });
+      if (!response.ok) throw new Error("delete failed");
+
+      const remaining = displayedMatches.filter((u) => u._id !== userId);
+      setDisplayedMatches(remaining);
+      window.dispatchEvent(new CustomEvent("forceUnlike"));
+      // On ne quitte la conversation ouverte que si c'est elle qui est supprimée
+      if (userId === id) {
+        setMessages([]);
+        const nextUser = sortedMatches.find(({ user }) => user._id !== userId)?.user;
+        navigate(nextUser && !isMobile ? `/messages/${nextUser._id}` : "/messages");
       }
+      Swal.fire({ icon: "success", title: "Conversation supprimée", timer: 1600, showConfirmButton: false });
     } catch (error) {
       console.error("Erreur lors de la suppression de la conversation:", error);
+      Swal.fire({ icon: "error", title: "Erreur", text: "La suppression a échoué. Veuillez réessayer." });
     }
   };
 
+  // Signaler un message reçu
   const handleReportMessage = async (messageId: string) => {
-    //console.log("Reporting message with ID:", messageId);
     const { value: reason } = await Swal.fire({
       title: "Signaler ce message",
       input: "text",
       inputLabel: "Raison du signalement",
-      inputPlaceholder: "Décrivez la raison...",
+      inputPlaceholder: "Décrivez la raison…",
       showCancelButton: true,
       confirmButtonText: "Envoyer",
       cancelButtonText: "Annuler",
       icon: "warning",
-      confirmButtonColor: "#AD0051",
-      cancelButtonColor: "#333",
-      inputAttributes: {
-        style: "width: auto; margin-top: 16px;",
-      },
     });
-
-    if (reason) {
-      try {
-        const token = localStorage.getItem("token");
-        const response = await fetch(
-          `${process.env.REACT_APP_API_URL}/messages/${messageId}/report`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ reason }),
-          }
-        );
-        if (response.ok) {
-          Swal.fire({
-            title: "Signalement envoyé",
-            text: "Merci, le message a été signalé aux administrateurs du site.",
-            icon: "success",
-            confirmButtonColor: "#AD0051",
-          });
-        } else {
-          Swal.fire({
-            title: "Erreur",
-            text: "Impossible d'envoyer le signalement.",
-            icon: "error",
-            confirmButtonColor: "#AD0051",
-          });
-        }
-      } catch (error) {
-        Swal.fire({
-          title: "Erreur",
-          text: "Une erreur est survenue.",
-          icon: "error",
-          confirmButtonColor: "#AD0051",
-        });
-      }
+    if (!reason) return;
+    try {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/messages/${messageId}/report`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+        body: JSON.stringify({ reason }),
+      });
+      Swal.fire(
+        response.ok
+          ? { title: "Signalement envoyé", text: "Merci, le message a été transmis à l’équipe de modération.", icon: "success" }
+          : { title: "Erreur", text: "Impossible d’envoyer le signalement.", icon: "error" }
+      );
+    } catch (error) {
+      Swal.fire({ title: "Erreur", text: "Une erreur est survenue.", icon: "error" });
     }
   };
 
-  useEffect(() => {
-    // Lance le timer seulement si displayedMatches est vide
-    if (displayedMatches.length === 0) {
-      const timer = setTimeout(() => {
-        // Vérifie à nouveau après 1000ms (ou plus si besoin)
-        if (displayedMatches.length === 0) {
-          Swal.fire({
-            icon: "info",
-            title: "Aucun match à afficher",
-            text: "Vous allez être redirigé vers l'accueil.",
-            confirmButtonColor: "#AD0051",
-            confirmButtonText: "OK",
-          }).then(() => {
-            navigate("/");
-          });
-        }
-      }, 1000); // 1000ms d'attente, ajuste si besoin
-
-      // Nettoyage du timer si le composant se démonte ou si displayedMatches change
-      return () => clearTimeout(timer);
+  // Messages triés et regroupés par jour
+  const grouped = useMemo(() => {
+    const sorted = [...messages].sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+    const groups: { day: string; items: ChatMessage[] }[] = [];
+    for (const m of sorted) {
+      const day = formatDayLabel(m.createdAt);
+      const lastGroup = groups[groups.length - 1];
+      if (lastGroup && lastGroup.day === day) lastGroup.items.push(m);
+      else groups.push({ day, items: [m] });
     }
-  }, [displayedMatches, navigate]);
+    return groups;
+  }, [messages]);
 
-  return (
-    <div className="div-matches">
-      <div className={`box-match ${isChatVisible ? "hidden" : ""}`}>
-        {displayedMatches.map((user) => {
-          const latestMessage = getLatestMessage(user._id);
-          return (
-            <div
-              className={`match-box ${
-                selectedUser && selectedUser._id === user._id ? "selected" : ""
-              }`}
-              key={user._id}
-              onClick={() => handleUserClick(user)}
-            >
-              <div className="header-match-box">
-                <img
-                  className="profile-picture"
-                  src={`${process.env.REACT_APP_API_URL}/${user.imageUrl}`}
-                  alt={`${user.firstname} ${user.name}`}
-                  onError={handleImageError}
-                />
-                <div className="header-text">
-                  <p className="match-name">{user.firstname}</p>
-                  <p className="latest-message">
-                    {latestMessage.sender ? (
-                      latestMessage.sender._id === connectedUserId ? (
-                        // Si c'est l'utilisateur connecté qui a envoyé
-                        <>
-                          <strong>Vous :</strong>{" "}
-                          {latestMessage.content.length > 10
-                            ? `${latestMessage.content.slice(0, 15)}...`
-                            : latestMessage.content}
-                        </>
-                      ) : (
-                        // Sinon, c'est le match qui a envoyé
-                        <>
-                          <strong>{user.firstname} :</strong>{" "}
-                          {latestMessage.content.length > 10
-                            ? `${latestMessage.content.slice(0, 15)}...`
-                            : latestMessage.content}
-                        </>
-                      )
-                    ) : (
-                      "Nouveau match !"
-                    )}
-                  </p>
-                </div>
-              </div>
-              <div
-                className="delete-message"
-                onClick={async (e) => {
-                  e.stopPropagation();
-                  const result = await Swal.fire({
-                    title: "Supprimer la conversation",
-                    text: "Êtes-vous sûr de vouloir supprimer cette conversation ? Cette action effacera tous les messages et votre match. Cette action est irréversible.",
-                    icon: "warning",
-                    showCancelButton: true,
-                    confirmButtonColor: "#AD0051",
-                    cancelButtonColor: "#333",
-                    confirmButtonText: "Oui, supprimer",
-                    cancelButtonText: "Annuler",
-                  });
-                  if (result.isConfirmed) {
-                    try {
-                      await handleDeleteConversation(user._id);
-                      Swal.fire({
-                        title: "Conversation supprimée",
-                        text: "La conversation a été supprimée avec succès.",
-                        icon: "success",
-                        confirmButtonColor: "#AD0051",
-                      });
-                    } catch (error) {
-                      Swal.fire({
-                        title: "Erreur",
-                        text: "La suppression a échoué. Veuillez réessayer.",
-                        icon: "error",
-                        confirmButtonColor: "#AD0051",
-                      });
-                    }
-                  }
-                }}
-              >
-                <MdDelete className="delete-message-icon" />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {isChatVisible && (
-        <div className="messages">
-          {selectedUser && (
-            <div className="header-messages">
-              {isMobile && (
-                <IoArrowBack
-                  className="back-arrow"
-                  onClick={handleBackToMatches}
-                  size={24}
-                />
-              )}
-              <div className="header-user">
-                <img
-                  className="profile-picture"
-                  src={`${process.env.REACT_APP_API_URL}/${selectedUser.imageUrl}`}
-                  alt={`${selectedUser.firstname} ${selectedUser.name}`}
-                  onError={handleImageError}
-                />
-                <p className="header-conversation">
-                  Conversation avec {selectedUser.firstname}
-                </p>
-              </div>
-            </div>
-          )}
-          <div className="chat-container">
-            {isFetchingMessages ? (
-              <div className="no-messages">
-                <p>Chargement des messages...</p>
-              </div>
-            ) : messages.length === 0 ? (
-              <div className="no-messages">
-                <IoChatbubbleEllipsesOutline size={48} color="#AD0051" />
-                <p>Aucun message pour le moment</p>
-                <p>
-                  Commencez la conversation en envoyant votre premier message à{" "}
-                  {selectedUser?.firstname}!
-                </p>
-              </div>
-            ) : (
-              messages
-                .sort(
-                  (a, b) =>
-                    new Date(a.createdAt).getTime() -
-                    new Date(b.createdAt).getTime()
-                )
-                .map((message, index) => {
-                  // Debug pour identifier le problème
-                  //console.log(`Message ${index}: "${message.content}" - Sender: ${message.sender?._id} - Connected: ${connectedUserId} - Position: ${message.sender && message.sender._id === connectedUserId ? "right" : "left"}`);
+  const filtered = sortedMatches.filter(({ user }) =>
+    `${user.firstname} ${user.name}`.toLowerCase().includes(search.trim().toLowerCase())
+  );
 
-                  return (
-                    <div
-                      key={`${message._id}-${index}`}
-                      className={`message ${
-                        message.sender && message.sender._id === connectedUserId
-                          ? "right"
-                          : "left"
-                      }`}
-                      onMouseEnter={() => setHoveredMessage(message._id)}
-                      onMouseLeave={() => setHoveredMessage(null)}
-                    >
-                      {!(
-                        message.sender && message.sender._id === connectedUserId
-                      ) && (
-                        <div className="avatar">
-                          {selectedUser
-                            ? selectedUser.firstname.charAt(0)
-                            : "U"}
-                        </div>
-                      )}
-                      <div>
-                        <div className="bubble">
-                          <p className="user-message">{message.content}</p>
-                          {hoveredMessage === message._id &&
-                            message.sender &&
-                            message.sender._id !== connectedUserId && (
-                              <button
-                                className="report-btn"
-                                onClick={() => handleReportMessage(message._id)}
-                              >
-                                Signaler
-                              </button>
-                            )}
-                        </div>
-                        <span
-                          className={`time ${
-                            message.sender &&
-                            message.sender._id === connectedUserId
-                              ? "time-right"
-                              : "time-left"
-                          }`}
-                        >
-                          {new Date(message.createdAt).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
-            )}
-          </div>
-          <div className="bubble-type-div">
-            <input
-              className="input-send-message"
-              type="text"
-              placeholder="Ecrivez votre message ici..."
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  handleSendMessage();
-                  // Supprimer setReload(true) car mise à jour directe
-                }
-              }}
-            />
-            <button
-              className="send-message"
-              onClick={(e) => {
-                handleSendMessage();
-                // Supprimer setReload(true) car mise à jour directe
-              }}
-            >
-              Envoyer
-            </button>
+  const showList = !isMobile || !id;
+  const showChat = !isMobile || !!id;
+
+  // Aucun match
+  if (matchesReady && displayedMatches.length === 0) {
+    return (
+      <div className="msgs">
+        <div className="tg-container msgs-inner">
+          <h1 className="tg-page-title">Messages</h1>
+          <div className="msgs-empty-page">
+            <span className="msgs-empty-icon">
+              <Chat size={32} />
+            </span>
+            <h2>Pas encore de conversation</h2>
+            <p className="tg-muted">Quand vous matchez avec quelqu’un, la conversation s’ouvre ici.</p>
+            <Link to="/" className="btn btn-primary">
+              Découvrir des profils
+            </Link>
           </div>
         </div>
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="msgs">
+      <div className="tg-container msgs-inner">
+        <h1 className="tg-page-title">Messages</h1>
+
+        <div className="msgs-box">
+          {showList && (
+            <aside aria-label="Conversations" className="msgs-list">
+              <div className="msgs-search">
+                <label htmlFor="cherche-conv" className="sr-only">
+                  Rechercher une conversation
+                </label>
+                <Search size={18} className="msgs-search-icon" />
+                <input
+                  id="cherche-conv"
+                  type="search"
+                  placeholder="Rechercher"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              {!matchesReady ? (
+                <p className="msgs-list-note">Chargement…</p>
+              ) : filtered.length === 0 ? (
+                <p className="msgs-list-note">Aucun résultat.</p>
+              ) : (
+                filtered.map(({ user, last }) => (
+                  <div key={user._id} className={`msgs-row ${user._id === id ? "is-active" : ""}`}>
+                    <Link
+                      to={`/messages/${user._id}`}
+                      aria-current={user._id === id ? "true" : undefined}
+                      className="msgs-item"
+                    >
+                      <Avatar firstname={user.firstname} name={user.name} imageUrl={user.imageUrl} size={48} />
+                      <span className="msgs-item-text">
+                        <span className="msgs-item-top">
+                          <span className="msgs-item-name">{user.firstname}</span>
+                          {last ? (
+                            <span className="msgs-item-time">{formatShortDate(last.createdAt)}</span>
+                          ) : (
+                            previewsLoaded && <span className="msgs-item-new">Nouveau</span>
+                          )}
+                        </span>
+                        <span className="msgs-item-last">
+                          {last
+                            ? `${last.sender?._id === me ? "Vous : " : ""}${last.content}`
+                            : "Nouveau match, dites bonjour"}
+                        </span>
+                      </span>
+                    </Link>
+                    <button
+                      type="button"
+                      className="msgs-row-delete"
+                      aria-label={`Supprimer le match avec ${user.firstname}`}
+                      title="Supprimer le match"
+                      onClick={() => handleDeleteConversation(user._id)}
+                    >
+                      <Trash size={18} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </aside>
+          )}
+
+          {showChat && (
+            <section
+              aria-label={selectedUser ? `Conversation avec ${selectedUser.firstname}` : "Conversation"}
+              className="msgs-chat"
+            >
+              {!selectedUser ? (
+                <div className="msgs-chat-empty">
+                  <span className="msgs-empty-icon">
+                    <Chat size={28} />
+                  </span>
+                  <p>Choisissez une conversation</p>
+                </div>
+              ) : (
+                <>
+                  <div className="msgs-chat-head">
+                    <div className="msgs-chat-who">
+                      {isMobile && (
+                        <Link to="/messages" className="icon-btn" aria-label="Retour aux conversations">
+                          <ArrowLeft size={20} />
+                        </Link>
+                      )}
+                      <Avatar
+                        firstname={selectedUser.firstname}
+                        name={selectedUser.name}
+                        imageUrl={selectedUser.imageUrl}
+                        size={48}
+                      />
+                      <div className="msgs-chat-who-text">
+                        <h2>
+                          {selectedUser.firstname} {selectedUser.name}
+                        </h2>
+                        <p>
+                          {[selectedUser.job, selectedUser.favoriteCategory && `aime ${selectedUser.favoriteCategory.toLowerCase()}`]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="msgs-chat-tools">
+                      <Link to={`/profile/${selectedUser._id}`} className="btn btn-outline btn-sm msgs-profile-btn">
+                        Voir le profil
+                      </Link>
+                      <div className="msgs-menu">
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label="Plus d’options"
+                          aria-expanded={menuOpen}
+                          onClick={() => setMenuOpen((o) => !o)}
+                        >
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <circle cx="5" cy="12" r="2" />
+                            <circle cx="12" cy="12" r="2" />
+                            <circle cx="19" cy="12" r="2" />
+                          </svg>
+                        </button>
+                        {menuOpen && (
+                          <div className="msgs-menu-pop" role="menu">
+                            <Link to={`/profile/${selectedUser._id}`} role="menuitem" className="msgs-menu-item msgs-menu-profile">
+                              Voir le profil
+                            </Link>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="msgs-menu-item is-danger"
+                              onClick={() => {
+                                setMenuOpen(false);
+                                handleDeleteConversation(selectedUser._id);
+                              }}
+                            >
+                              <Trash size={18} />
+                              Supprimer la conversation
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="msgs-scroll" ref={scrollRef}>
+                    {isFetchingMessages ? (
+                      <p className="msgs-list-note">Chargement des messages…</p>
+                    ) : messages.length === 0 ? (
+                      <div className="msgs-chat-empty">
+                        <span className="msgs-empty-icon">
+                          <Chat size={28} />
+                        </span>
+                        <p>Vous avez matché avec {selectedUser.firstname} !</p>
+                        <p className="tg-muted">Envoyez le premier message et proposez un repas.</p>
+                      </div>
+                    ) : (
+                      <div className="msgs-thread">
+                        {grouped.map((group) => (
+                          <React.Fragment key={group.day}>
+                            <p className="msgs-day">{group.day}</p>
+                            {group.items.map((m, index) => {
+                              const mine = m.sender?._id === me;
+                              return (
+                                <div key={`${m._id}-${index}`} className={`msgs-msg ${mine ? "is-mine" : "is-theirs"}`}>
+                                  <div className="msgs-bubble-row">
+                                    <p className="msgs-bubble">{m.content}</p>
+                                    {!mine && (
+                                      <button
+                                        type="button"
+                                        className="msgs-report"
+                                        aria-label="Signaler ce message"
+                                        title="Signaler"
+                                        onClick={() => handleReportMessage(m._id)}
+                                      >
+                                        <Flag size={16} />
+                                      </button>
+                                    )}
+                                  </div>
+                                  <span className="msgs-time">{formatTime(m.createdAt)}</span>
+                                </div>
+                              );
+                            })}
+                          </React.Fragment>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <form className="msgs-composer" onSubmit={handleSendMessage}>
+                    <label htmlFor="message" className="sr-only">
+                      Votre message
+                    </label>
+                    <input
+                      id="message"
+                      ref={inputRef}
+                      type="text"
+                      autoComplete="off"
+                      placeholder="Écrivez votre message…"
+                      value={newMessage}
+                      onChange={(e) => setNewMessage(e.target.value)}
+                    />
+                    <button type="submit" className="msgs-send" aria-label="Envoyer" disabled={!newMessage.trim()}>
+                      <Send size={20} />
+                    </button>
+                  </form>
+                </>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

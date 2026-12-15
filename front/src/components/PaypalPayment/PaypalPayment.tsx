@@ -1,6 +1,6 @@
 import { PayPalButtons } from "@paypal/react-paypal-js";
 import React from "react";
-import Swal from "sweetalert2";
+import Swal from "../../utils/swal";
 
 interface PaypalPaymentProps {
   onSuccess?: () => void;
@@ -74,29 +74,20 @@ export default function PaypalPayment({ onSuccess }: PaypalPaymentProps) {
           }),
         }
       );
-      // Call onSuccess after successful payment
-      if (onSuccess) {
-        onSuccess();
-        Swal.fire({
-          icon: "success",
-          title: "Paiement réussi",
-          text: "Votre paiement a été effectué avec succès!",
-          confirmButtonColor: "#AD0051",
-        });
-      }
       // Vérifier si la réponse est OK
       if (!response.ok) {
         throw new Error(`Error: ${response.statusText}`);
       }
       // Extraire les données JSON
       const result = await response.json();
+      // Paiement validé côté serveur : le compte passe en premium
+      if (onSuccess) onSuccess();
       //console.log(result, 'result from onApprove');
       // Afficher une alerte de paiement réussi
       Swal.fire({
         icon: "success",
         title: "Paiement réussi",
         text: "Votre paiement a été effectué avec succès!",
-        confirmButtonColor: "#AD0051",
       });
       // Afficher un message de succès
       return result;

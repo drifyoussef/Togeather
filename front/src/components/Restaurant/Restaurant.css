@@ -1,77 +1,156 @@
-.div-images-restaurant{
-    display: flex;
-    height: auto;
-    max-height: clamp(120px, 30vh, 260px);
-    align-self: center;
+.resto {
+  padding: 32px 0 0;
 }
 
-.restaurant-name{
-    margin: 16px;
-    margin-bottom: 0px;
+.resto-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-.restaurant-rating, .restaurant-address, .restaurant-number{
-    margin: 8px 8px 8px 16px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+.resto-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  align-self: flex-start;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.restaurant-status{
-    margin-left: 16px;
-    margin-bottom: 16px;
+.resto-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
 }
 
-.restaurant-image{
-    width: clamp(120px, 18vw, 240px);
-    height: auto;
+.resto-main {
+  flex: 999 1 520px;
+  min-width: 0;
+  border-radius: var(--r-card);
+  background: #ffffff;
+  overflow: hidden;
 }
 
-.restaurant-rating-icon, .restaurant-address-icon, .restaurant-number-icon{
-    font-size: 24px;
+.resto-photo {
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  object-fit: cover;
+  display: block;
 }
 
-.visit-website-button{
-    width: fit-content;
-    align-self: center;
+.resto-head {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.restaurant-informations{
-    place-self: center;
+.resto-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.div-container, .restaurant-informations{
-    display: flex;
-    flex-flow: column;
+.resto-open {
+  background: #e3f6ec;
+  color: #1d6b43;
 }
 
-.div-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    margin: auto;
-    height: 100% !important;
+.resto-closed {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
 }
 
-.weekday-text{
-    list-style: none;
-    margin-left: 16px;
+.resto-name {
+  font-weight: 800;
+  font-size: clamp(30px, 3.4vw, 42px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
 }
 
-@media only screen and (max-width: 1024px) {
-    .browse-container {
-        flex-wrap: nowrap;
-        gap: 16px;
-        overflow-x: auto;
-        overflow-y: hidden !important;
-        -webkit-overflow-scrolling: touch;
-        touch-action: pan-x;
-        justify-content: flex-start !important;
-        scroll-snap-type: x proximity;
-        padding-inline: 12px;
-        box-sizing: border-box;
-        width: 100% !important;
-        max-width: 100vw !important;
-    }
+.resto-rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+}
+
+.resto-rating svg {
+  color: var(--c-accent);
+}
+
+.resto-aside {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.resto-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.resto-infos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.resto-infos li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.resto-info-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: -6px;
+}
+
+.resto-hours-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.resto-hours {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.resto-hours li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--c-line);
+  font-size: 15px;
+  text-transform: capitalize;
+}
+
+.resto-hours li:last-child {
+  border-bottom: none;
+}
+
+.resto-hours li span:last-child {
+  text-align: right;
+  text-transform: none;
 }

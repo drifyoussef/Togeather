@@ -1,150 +1,111 @@
-import React, { useState } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { RxHamburgerMenu } from "react-icons/rx";
+import React, { useMemo } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import "./Navbar.css";
-import Logo from "../../images/logo-white.png";
+import Logo from "../ui/Logo";
+import Avatar from "../ui/Avatar";
 import { useFetchUsers } from "../../hooks/useFetchUsers";
-import Swal from "sweetalert2";
+import { useMyMessages } from "../../hooks/useMyMessages";
+
+// Pages sans en-tête applicatif
+const VISITOR_PATHS = ["/connection", "/confirm-email"];
 
 const Navbar: React.FC = () => {
-  // Etat pour ouvrir/fermer le menu (mobile responsive false par défaut)
-  const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
-  const { mutualMatches } = useFetchUsers();
+  const path = location.pathname;
+  const hasToken = !!localStorage.getItem("token");
 
-  // Fonction pour ouvrir/fermer le menu (mobile responsive)
-  const toggleMenu = () => {
-    setIsOpen(!isOpen);
-  };
+  // La page de connexion a son propre logo dans le panneau de gauche
+  if (path === "/auth/login") return null;
 
-  // Fonction pour se déconnecter
-  const handleLogout = async () => {
-    try {
-      const response = await fetch("/auth/logout", {
-        method: "GET",
-        credentials: "include",
-      });
-      if (response.ok) {
-        // Supprime seulement les tokens du front, pas ceux du backoffice
-        localStorage.removeItem("token");
-        localStorage.removeItem("currentUserId");
-        localStorage.removeItem("firstname");
-        localStorage.removeItem("selectedUserId");
-        navigate("/connection");
-      } else {
-        console.error("Failed to log out");
-      }
-    } catch (error) {
-      console.error("Error:", error);
-    }
-  };
+  if (path === "/auth/register") {
+    return (
+      <header className="tg-header is-plain">
+        <div className="tg-container tg-header-inner">
+          <Logo to="/connection" />
+          <p className="tg-header-note">
+            Déjà inscrit ? <Link to="/auth/login">Se connecter</Link>
+          </p>
+        </div>
+      </header>
+    );
+  }
 
-  // Fonction pour gérer le clic dans la navbar pour afficher les messages du premier match
-  const handleClickMessages = () => {
-    if (mutualMatches.length > 0) {
-      const firstUser = mutualMatches[0];
-      localStorage.setItem("selectedUserId", firstUser._id);
-      navigate(`/messages/${firstUser._id}`);
-      //console.log(firstUser._id, "firstUser ID");
-    } else {
-      console.error("No mutual matches found");
-      Swal.fire({
-        icon: "error",
-        title: "Il y a un problème...",
-        text: "Vous n'avez pas de matchs pour le moment",
-        confirmButtonColor: "#AD0051",
-      });
-      navigate("/");
-    }
-  };
+  const isVisitor =
+    VISITOR_PATHS.includes(path) ||
+    (!hasToken && (path === "/cgu" || path === "/cgv"));
 
-  // Vérifier si la page actuelle est une page de connexion
-  const isConnectionPage = [
-    "/connection",
-    "/auth/login",
-    "/auth/register",
-  ].includes(location.pathname);
+  if (isVisitor) {
+    return (
+      <header className="tg-header">
+        <nav aria-label="Navigation principale" className="tg-container tg-header-inner">
+          <Logo to="/connection" />
+          <div className="tg-header-actions">
+            <Link to="/auth/login" className="btn btn-sm tg-header-link">
+              Se connecter
+            </Link>
+            <Link to="/auth/register" className="btn btn-sm btn-primary">
+              Créer un compte
+            </Link>
+          </div>
+        </nav>
+      </header>
+    );
+  }
+
+  return <AppHeader />;
+};
+
+// En-tête des pages connectées
+const AppHeader: React.FC = () => {
+  const { mutualMatches, currentUser } = useFetchUsers();
+  const { lastByUser, loaded } = useMyMessages();
+
+  // Nouveaux matchs : personnes avec qui aucun message n'a encore été échangé
+  const newMatches = useMemo(
+    () => (loaded ? mutualMatches.filter((u) => !lastByUser[u._id]).length : 0),
+    [mutualMatches, lastByUser, loaded]
+  );
+
+  const tabClass = ({ isActive }: { isActive: boolean }) =>
+    `tg-tab ${isActive ? "is-active" : ""}`;
 
   return (
-    <nav className={`navbar ${isConnectionPage ? "navbar-connection" : ""}`}>
-      <div className="navbar-logo">
-        <NavLink to={isConnectionPage ? "/connection" : "/"}>
-          <img src={Logo} alt="Home" className="home-navbar" />
+    <header className="tg-header">
+      <nav aria-label="Navigation principale" className="tg-container tg-header-inner">
+        <Logo to="/" />
+        <div className="tg-tabs">
+          <NavLink to="/" end className={tabClass}>
+            Découvrir
+          </NavLink>
+          <NavLink to="/browse" className={tabClass}>
+            Parcourir
+          </NavLink>
+          <NavLink to="/messages" className={tabClass}>
+            Messages
+            {newMatches > 0 && (
+              <span className="tg-tab-badge" aria-label={`${newMatches} nouveaux matchs`}>
+                {newMatches}
+              </span>
+            )}
+          </NavLink>
+          <NavLink to="/premium" className={tabClass}>
+            Premium
+          </NavLink>
+        </div>
+        <NavLink
+          to="/profile"
+          aria-label="Mon profil"
+          className={({ isActive }) => `tg-header-avatar ${isActive ? "is-active" : ""}`}
+        >
+          <Avatar
+            firstname={currentUser?.firstname}
+            name={currentUser?.name}
+            imageUrl={currentUser?.imageUrl}
+            size={44}
+          />
         </NavLink>
-      </div>
-      <RxHamburgerMenu onClick={toggleMenu} className="navbar-toggle" />
-      <ul className={isOpen ? "navbar-links active" : "navbar-links"}>
-        {!isConnectionPage ? (
-          <>
-            <li>
-              <NavLink
-                to={isConnectionPage ? "/connection" : "/"}
-                className={({ isActive }) => (isActive ? "active" : "")}
-              >
-                Accueil
-              </NavLink>
-            </li>
-            <li>
-              <NavLink
-                to="/premium"
-                className={({ isActive }) => (isActive ? "active" : "")}
-              >
-                Premium
-              </NavLink>
-            </li>
-            <li>
-              <NavLink
-                to="/browse"
-                className={({ isActive }) => (isActive ? "active" : "")}
-              >
-                Parcourir
-              </NavLink>
-            </li>
-            <li onClick={handleClickMessages}>
-              <NavLink
-                to="/messages"
-                className={({ isActive }) => (isActive ? "active" : "")}
-              >
-                Mes messages
-              </NavLink>
-            </li>
-            <li>
-              <NavLink
-                to="/profile"
-                className={({ isActive }) => (isActive ? "active" : "")}
-              >
-                Mon profil
-              </NavLink>
-            </li>
-            <li>
-              <button onClick={handleLogout} className="logout-button">
-                Se déconnecter
-              </button>
-            </li>
-          </>
-        ) : (
-          <>
-            <li>
-              <NavLink
-                to="/auth/login"
-                className={({ isActive }) => (isActive ? "active" : "")}
-              >
-                Se connecter
-              </NavLink>
-            </li>
-            <li>
-              <NavLink
-                to="/auth/register"
-                className={({ isActive }) => (isActive ? "active" : "")}
-              >
-                S'inscrire
-              </NavLink>
-            </li>
-          </>
-        )}
-      </ul>
-    </nav>
+      </nav>
+    </header>
   );
 };
 

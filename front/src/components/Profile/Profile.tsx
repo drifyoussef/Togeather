@@ -1,43 +1,52 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { KeyboardEvent, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import "./Profile.css";
 import { UserModel } from "../../models/User.model";
-import { MdEdit } from "react-icons/md";
-import { FaEdit } from "react-icons/fa";
-import Swal from "sweetalert2";
-import { useImageFallback } from "../../hooks/useImageFallback";
-import defaultImage from "../../images/default-image.png";
+import Swal from "../../utils/swal";
+import Avatar from "../ui/Avatar";
+import { CATEGORIES, Camera, CategoryIcon, Close, Sparkle } from "../ui/Icons";
+import { passionsList } from "../../utils/display";
+import { logout } from "../../utils/session";
+import ErrorMessage from "../ErrorMessage/ErrorMessage";
+
+interface FormState {
+  firstname: string;
+  name: string;
+  email: string;
+  job: string;
+  age: string;
+  userGender: string;
+  preferredGender: string;
+  favoriteCategory: string;
+  passions: string[];
+}
+
+const toForm = (u: UserModel): FormState => ({
+  firstname: u.firstname || "",
+  name: u.name || "",
+  email: u.email || "",
+  job: u.job || "",
+  age: u.age ? String(u.age) : "",
+  userGender: u.userGender || "",
+  preferredGender: u.preferredGender || "",
+  favoriteCategory: u.favoriteCategory || "",
+  passions: passionsList(u.passions),
+});
 
 const Profile: React.FC = () => {
-  const [user, setUser] = useState<UserModel>();
-  const [isEditing, setIsEditing] = useState<{ [key: string]: boolean }>({});
-  const [inputValues, setInputValues] = useState<{ [key: string]: string }>({});
-  const [updatedField, setUpdatedField] = useState<string | null>(null);
-  const [reload, setReload] = useState(false);
-  const [imageUrl, setImageUrl] = useState<string>("");
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [imageFile, setImageFile] = useState<File | null>(null);
   const navigate = useNavigate();
+  const me = localStorage.getItem("currentUserId");
+  const [user, setUser] = useState<UserModel | null>(null);
+  const [form, setForm] = useState<FormState | null>(null);
+  const [passionInput, setPassionInput] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  const connectedUserId = localStorage.getItem("currentUserId");
-
-  //console.log(connectedUserId, "ID of current user");
-
-  // Recharger les données utilisateur après modification
+  // Données de l'utilisateur connecté
   useEffect(() => {
-    if (reload) {
-      fetchUserData();
-      setReload(false);
-    }
-  }, [reload]);
-
-  // Récupérer les données utilisateur
-  const fetchUserData = () => {
-    const token = localStorage.getItem("token");
     fetch(`${process.env.REACT_APP_API_URL}/auth/user`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       method: "GET",
     })
       .then((response) => response.json())
@@ -46,490 +55,304 @@ const Profile: React.FC = () => {
           console.error(data.message);
         } else {
           setUser(data);
-          setImageUrl(data.imageUrl);
-          //console.log(data.imageUrl, "DATA IMAGE URL");
+          setForm(toForm(data));
         }
       })
-      .catch((error) => {
-        //Erreur lors de la récupération des données utilisateur
-        console.error("Error fetching user:", error);
-      });
-  };
-
-  // Récupérer les données utilisateur lors du chargement du composant
-  useEffect(() => {
-    fetchUserData();
+      .catch((error) => console.error("Error fetching user:", error));
   }, []);
 
-  // Mettre à jour les données utilisateur
-  useEffect(() => {
-    // Token de l'utilisateur connecté
-    const token = localStorage.getItem("token");
-    // ID de l'utilisateur connecté
-    const connectedUserId = localStorage.getItem("currentUserId");
-    // Si un champ a été mis à jour et que l'utilisateur est connecté
-    if (updatedField && connectedUserId && user) {
-      const updatedData = {
-        userId: connectedUserId,
-        imageUrl: inputValues.imageUrl,
-        firstname: inputValues.firstname,
-        name: inputValues.name,
-        email: inputValues.email,
-        userGender: inputValues.userGender,
-        preferredGender: inputValues.preferredGender,
-        favoriteCategory: inputValues.favoriteCategory,
-        age: inputValues.age,
-        job: inputValues.job,
-        passions: inputValues.passions,
-      };
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
+    setNotice(null);
+  };
 
-      // Mettre à jour les données utilisateur
-      fetch(`${process.env.REACT_APP_API_URL}/users/update`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updatedData),
-      })
-        .then((response) => response.json())
-        .then((data) => {
-          if (data.message) {
-            console.error(data.message);
-          } else {
-            setUser(data);
-          }
-        })
-        .catch((error) => {
-          console.error("Error updating user:", error);
-        })
-        .finally(() => {
-          // Recharger les données utilisateur
-          setUpdatedField(null);
-          setReload(true);
-        });
-    }
-  }, [updatedField, inputValues, user, connectedUserId]);
+  const dirty = !!(user && form && JSON.stringify(toForm(user)) !== JSON.stringify(form));
 
-  // Supprimer le compte utilisateur
-  const handleDeleteAccount = async () => {
-    const token = localStorage.getItem("token");
-    const connectedUserId = localStorage.getItem("currentUserId");
-  
-    // Vérifier si l'utilisateur est connecté
-    if (!token || !connectedUserId) {
-      console.error("User not authenticated");
-      return;
-    }
-  
-    // Demander une confirmation avant de supprimer le compte
+  // Mettre à jour le profil
+  const updateUser = async (data: Record<string, unknown>) => {
+    const response = await fetch(`${process.env.REACT_APP_API_URL}/users/update`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ userId: me, ...data }),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form) return;
+    setSaving(true);
     try {
-      const result = await Swal.fire({
-        title: 'Êtes-vous sûr de vouloir supprimer votre compte?',
-        text: "Vous ne pourrez pas revenir en arrière!",
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonText: 'Oui, supprimez-le!',
-        cancelButtonText: 'Annuler',
-        confirmButtonColor: "#AD0051",
-        cancelButtonColor: "#AD0051",
+      const updated = await updateUser({
+        firstname: form.firstname.trim(),
+        name: form.name.trim(),
+        email: form.email.trim(),
+        job: form.job.trim(),
+        age: form.age ? Number(form.age) : undefined,
+        userGender: form.userGender,
+        preferredGender: form.preferredGender,
+        favoriteCategory: form.favoriteCategory,
+        passions: form.passions,
       });
-  
-      // Si l'utilisateur confirme la suppression du compte, lancer la requête de suppression
-      if (result.isConfirmed) {
-        const response = await fetch(`${process.env.REACT_APP_API_URL}/users/${connectedUserId}`, {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
-  
-        // Vérifier si la suppression du compte a réussi
-        const data = await response.json();
-  
-        // Si la suppression du compte a réussi, afficher une alerte de succès
-        if (data.message === 'User deleted successfully') {
-          //console.log('User deleted successfully, showing Swal...');
-          //console.log('navigating to /auth/login');
-          Swal.fire({
-            icon: 'success',
-            title: 'Succès',
-            text: 'Votre compte a été supprimé avec succès',
-            confirmButtonColor: "#AD0051",
-          });
-  
-          // Supprimer le token et l'ID de l'utilisateur connecté du localStorage
-          localStorage.removeItem("token");
-          localStorage.removeItem("currentUserId");
-          // Rediriger l'utilisateur vers la page de connexion
-          navigate('/auth/login');
-        } else {
-          throw new Error("Failed to delete account");
-        }
-      }
+      setUser(updated);
+      setForm(toForm(updated));
+      localStorage.setItem("firstname", updated.firstname);
+      setNotice({ type: "success", text: "Vos modifications sont enregistrées." });
     } catch (error) {
-      // Erreur lors de la suppression du compte
-      console.error("Error deleting account:", error);
-      Swal.fire(
-        'Erreur!',
-        'Une erreur est survenue lors de la suppression de votre compte.',
-        'error'
-      );
+      console.error("Error updating user:", error);
+      setNotice({ type: "error", text: "L’enregistrement a échoué. Réessayez." });
+    } finally {
+      setSaving(false);
     }
   };
 
-  const toggleEdit = (field: string) => {
-    if (user) {
-      setIsEditing((prev) => ({ ...prev, [field]: !prev[field] }));
-      if (field in user) {
-        setInputValues((prev) => ({ ...prev, [field]: (user as any)[field] }));
-      }
-    }
+  const handleCancel = () => {
+    if (user) setForm(toForm(user));
+    setPassionInput("");
+    setNotice(null);
   };
 
-  const handleChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-    field: string
-  ) => {
-    setInputValues((prev) => ({ ...prev, [field]: event.target.value }));
-    //console.log(`Donnée ${field} changée en: ${event.target.value}`);
-  };
-
-  const handleSave = (field: string) => {
-    setUpdatedField(field);
-    setIsEditing((prev) => ({ ...prev, [field]: false }));
-    //console.log(`Nouvelle Donnée ${field} a la valeur: ${inputValues[field]}`);
-  };
-
-  // Changer l'image de l'utilisateur
-  const handleImageUpload = async (file: File) => {
-    //console.log("File :", file);
-    if (!file) {
-      console.error("No file selected");
-      return;
-    }
-
+  // Changer la photo
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
     const formData = new FormData();
     formData.append("file", file);
-
+    setUploading(true);
     try {
-      const imageResponse = await fetch(
-        `${process.env.REACT_APP_API_URL}/upload`,
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
-
-      if (!imageResponse.ok) {
-        throw new Error(`Upload failed: ${imageResponse.status} ${imageResponse.statusText}`);
-      }
-
-      const result = await imageResponse.json();
-      
-      if (!result.imageUrl) {
-        throw new Error("No image URL returned from server");
-      }
-
-      setImageUrl(result.imageUrl);
-      
-      // Mettre à jour l'image de l'utilisateur dans la base de données
-      const token = localStorage.getItem("token");
-      const updatedData = {
-        userId: connectedUserId,
-        imageUrl: result.imageUrl,
-      };
-
-      // Mettre à jour les données utilisateur
-      const updateResponse = await fetch(`${process.env.REACT_APP_API_URL}/users/update`, {
+      const imageResponse = await fetch(`${process.env.REACT_APP_API_URL}/upload`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updatedData),
+        body: formData,
       });
-
-      if (!updateResponse.ok) {
-        throw new Error(`User update failed: ${updateResponse.status} ${updateResponse.statusText}`);
-      }
-
-      // Mettre à jour le champ "imageUrl" dans la base de données
-      setUpdatedField("imageUrl");
-      
-      Swal.fire({
-        icon: 'success',
-        title: 'Succès',
-        text: 'Votre photo de profil a été mise à jour avec succès',
-        timer: 2000,
-        showConfirmButton: false
-      });
-
+      if (!imageResponse.ok) throw new Error(`Upload failed: ${imageResponse.status}`);
+      const result = await imageResponse.json();
+      if (!result.imageUrl) throw new Error("No image URL returned from server");
+      const updated = await updateUser({ imageUrl: result.imageUrl });
+      setUser(updated);
+      setNotice({ type: "success", text: "Votre photo de profil a été mise à jour." });
     } catch (error) {
       console.error("Error uploading image:", error);
-      Swal.fire({
-        icon: 'error',
-        title: 'Erreur',
-        text: 'Une erreur est survenue lors du téléchargement de l\'image. Veuillez réessayer.',
-      });
+      setNotice({ type: "error", text: "Le téléchargement de la photo a échoué. Réessayez." });
+    } finally {
+      setUploading(false);
     }
   };
 
-  // Gérer le clic sur le bouton d'édition de l'image
-  const handleEditClick = () => {
-    const fileInput = document.createElement("input");
-    fileInput.type = "file";
-    fileInput.accept = "image/*";
-    fileInput.onchange = (e: any) => {
-      const file = e.target.files[0];
-      if (file) {
-        //console.log(imageFile);
-        setImageFile(file); // Set image file
-        handleImageUpload(file);
-        // Don't set imageUrl here - let handleImageUpload handle it with the server response
-      }
-    };
-    fileInput.click();
+  // Passions
+  const addPassion = (value: string) => {
+    const p = value.trim();
+    if (form && p && !form.passions.includes(p)) set("passions", [...form.passions, p]);
+    setPassionInput("");
   };
 
-  const { handleImageError } = useImageFallback();
+  const onPassionKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      addPassion(passionInput);
+    } else if (e.key === "Backspace" && passionInput === "" && form && form.passions.length > 0) {
+      set("passions", form.passions.slice(0, -1));
+    }
+  };
+
+  // Supprimer le compte
+  const handleDeleteAccount = async () => {
+    const token = localStorage.getItem("token");
+    if (!token || !me) return;
+    const result = await Swal.fire({
+      title: "Supprimer votre compte ?",
+      text: "Action définitive. Vos matchs et vos conversations disparaîtront.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Supprimer mon compte",
+      cancelButtonText: "Annuler",
+      confirmButtonColor: "#B3361B",
+    });
+    if (!result.isConfirmed) return;
+    try {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/users/${me}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      });
+      const data = await response.json();
+      if (data.message !== "User deleted successfully") throw new Error("Failed to delete account");
+      localStorage.removeItem("token");
+      localStorage.removeItem("currentUserId");
+      localStorage.removeItem("firstname");
+      Swal.fire({ icon: "success", title: "Compte supprimé", text: "Votre compte a été supprimé." });
+      navigate("/connection");
+    } catch (error) {
+      console.error("Error deleting account:", error);
+      Swal.fire({ icon: "error", title: "Erreur", text: "Une erreur est survenue lors de la suppression de votre compte." });
+    }
+  };
+
+  if (!user || !form) return <p className="tg-loading">Chargement de votre profil…</p>;
 
   return (
-    <div className="div-profile">
-      <div className="profileCard">
-        <div className="profileImage">
-          {imageUrl ? (
-            //console.log(imageUrl, "image url"),
-            <div className="user-img-profile-container">
-              <img 
-                src={imageUrl.startsWith('data:') ? imageUrl : `${process.env.REACT_APP_API_URL}/${imageUrl}`} 
-                alt="User" 
-                className="user-img-profile" 
-                onError={handleImageError}
-              />
-              <div
-                className="edit-button-container-profile"
-                onClick={handleEditClick}
-              >
-                <FaEdit className="edit-button" />
-              </div>
+    <div className="myprofile">
+      <div className="tg-container myprofile-inner">
+        <h1 className="tg-page-title">Mon profil</h1>
+
+        <div className="myprofile-layout">
+          <aside className="myprofile-id">
+            <div className="myprofile-photo">
+              <Avatar firstname={user.firstname} name={user.name} imageUrl={user.imageUrl} size={120} fontSize={44} />
+              <label className="myprofile-photo-btn" aria-label="Changer la photo" title="Changer la photo">
+                <Camera size={20} />
+                <input type="file" accept="image/*" className="sr-only" onChange={handlePhotoChange} disabled={uploading} />
+              </label>
             </div>
-          ) : (
-            <div className="user-img-profile-container">
-              <img
-                src={defaultImage}
-                alt="default-userimage"
-                className="profileImageIcon"
-              />
-              <div
-                className="edit-button-container-profile"
-                onClick={handleEditClick}
-              >
-                <FaEdit className="edit-button" />
-              </div>
+            <div>
+              <p className="myprofile-name">
+                {user.firstname} {user.name}
+              </p>
+              <p className="tg-muted">
+                {user.age} ans{user.job ? ` · ${user.job}` : ""}
+              </p>
             </div>
-          )}
-        </div>
-        <div className="profileInfo">
-          {user ? (
-            <div className="div-informations-container">
-              <div className="divFirstname">
-                <label htmlFor="prenom">Prénom :</label>
-                {isEditing.firstname ? (
-                  <input
-                    type="text"
-                    id="prenom"
-                    name="prenom"
-                    value={inputValues.firstname}
-                    onChange={(e) => handleChange(e, "firstname")}
-                    onBlur={() => handleSave("firstname")}
-                  />
-                ) : (
-                  <div className="edit-data-content">
-                    <p className="profile">{user.firstname}</p>
-                    <MdEdit
-                      className="editDataProfil"
-                      onClick={() => toggleEdit("firstname")}
-                    />
-                  </div>
-                )}
-              </div>
-              <div className="divName">
-                <label htmlFor="nom">Nom :</label>
-                {isEditing.name ? (
-                  <input
-                    type="text"
-                    id="nom"
-                    name="nom"
-                    value={inputValues.name}
-                    onChange={(e) => handleChange(e, "name")}
-                    onBlur={() => handleSave("name")}
-                  />
-                ) : (
-                  <div className="edit-data-content">
-                    <p className="profile">{user.name}</p>
-                    <MdEdit
-                      className="editDataProfil"
-                      onClick={() => toggleEdit("name")}
-                    />
-                  </div>
-                )}
-              </div>
-              <div className="divMail">
-                <label htmlFor="email">Email :</label>
-                {isEditing.email ? (
-                  <input
-                    type="text"
-                    id="email"
-                    name="email"
-                    value={inputValues.email}
-                    onChange={(e) => handleChange(e, "email")}
-                    onBlur={() => handleSave("email")}
-                  />
-                ) : (
-                  <div className="edit-data-content">
-                    <p className="profile">{user.email}</p>
-                    <MdEdit
-                      className="editDataProfil"
-                      onClick={() => toggleEdit("email")}
-                    />
-                  </div>
-                )}
-              </div>
-              <div className="divGender">
-                <label htmlFor="genre">Genre :</label>
-                {isEditing.userGender ? (
-                  <input
-                    type="text"
-                    id="genre"
-                    name="genre"
-                    value={inputValues.userGender}
-                    onChange={(e) => handleChange(e, "userGender")}
-                    onBlur={() => handleSave("userGender")}
-                  />
-                ) : (
-                  <div className="edit-data-content">
-                    <p className="profile">{user.userGender}</p>
-                    <MdEdit
-                      className="editDataProfil"
-                      onClick={() => toggleEdit("userGender")}
-                    />
-                  </div>
-                )}
-              </div>
-              <div className="divFavGender">
-                <label htmlFor="preference">Préférence :</label>
-                {isEditing.preferredGender ? (
-                  <input
-                    type="text"
-                    id="preference"
-                    name="preference"
-                    value={inputValues.preferredGender}
-                    onChange={(e) => handleChange(e, "preferredGender")}
-                    onBlur={() => handleSave("preferredGender")}
-                  />
-                ) : (
-                  <div className="edit-data-content">
-                    <p className="profile">{user.preferredGender}</p>
-                    <MdEdit
-                      className="editDataProfil"
-                      onClick={() => toggleEdit("preferredGender")}
-                    />
-                  </div>
-                )}
-              </div>
-              <div className="divFavFood">
-                <label htmlFor="nourriture_favorite">Nourriture favorite :</label>
-                {isEditing.favoriteCategory ? (
-                  <input
-                    type="text"
-                    id="nourriture_favorite"
-                    name="nourriture_favorite"
-                    value={inputValues.favoriteCategory}
-                    onChange={(e) => handleChange(e, "favoriteCategory")}
-                    onBlur={() => handleSave("favoriteCategory")}
-                  />
-                ) : (
-                  <div className="edit-data-content">
-                    <p className="profile">{user.favoriteCategory}</p>
-                    <MdEdit
-                      className="editDataProfil"
-                      onClick={() => toggleEdit("favoriteCategory")}
-                    />
-                  </div>
-                )}
-              </div>
-              <div className="divAge">
-                <label htmlFor="age">Age :</label>
-                {isEditing.age ? (
-                  <input
-                    type="text"
-                    id="age"
-                    name="age"
-                    value={inputValues.age}
-                    onChange={(e) => handleChange(e, "age")}
-                    onBlur={() => handleSave("age")}
-                  />
-                ) : (
-                  <div className="edit-data-content">
-                    <p className="profile">{user.age}</p>
-                    <MdEdit
-                      className="editDataProfil"
-                      onClick={() => toggleEdit("age")}
-                    />
-                  </div>
-                )}
-              </div>
-              <div className="divJob">
-                <label htmlFor="metier">Mêtier :</label>
-                {isEditing.job ? (
-                  <input
-                    type="text"
-                    id="metier"
-                    name="metier"
-                    value={inputValues.job}
-                    onChange={(e) => handleChange(e, "job")}
-                    onBlur={() => handleSave("job")}
-                  />
-                ) : (
-                  <div className="edit-data-content">
-                    <p className="profile">{user.job}</p>
-                    <MdEdit
-                      className="editDataProfil"
-                      onClick={() => toggleEdit("job")}
-                    />
-                  </div>
-                )}
-              </div>
-              <div className="divPassions">
-                <label htmlFor="passions">Passions :</label>
-                {isEditing.passions ? (
-                  <input
-                    type="text"
-                    id="passions"
-                    name="passions"
-                    value={inputValues.passions}
-                    onChange={(e) => handleChange(e, "passions")}
-                    onBlur={() => handleSave("passions")}
-                  />
-                ) : (
-                  <div className="edit-data-content">
-                    <p className="profile">{user.passions}</p>
-                    <MdEdit
-                      className="editDataProfil"
-                      onClick={() => toggleEdit("passions")}
-                    />
-                  </div>
-                )}
-              </div>
+            {user.isPremium ? (
+              <Link to="/premium" className="pill pill-dark myprofile-premium">
+                <Sparkle size={14} />
+                Premium
+              </Link>
+            ) : (
+              <Link to="/premium" className="pill pill-soft myprofile-premium">
+                <Sparkle size={14} />
+                Passer à Premium
+              </Link>
+            )}
+            {uploading && <p className="tg-muted myprofile-uploading">Envoi de la photo…</p>}
+            <div className="myprofile-id-actions">
+              <Link to={`/profile/${user._id}`} className="btn btn-outline btn-block">
+                Voir mon profil public
+              </Link>
+              <button type="button" className="btn btn-link btn-block" onClick={() => logout(navigate)}>
+                Se déconnecter
+              </button>
             </div>
-          ) : (
-            <h1>Chargement...</h1>
-          )}
+          </aside>
+
+          <div className="myprofile-main">
+            <form className="card myprofile-form" onSubmit={handleSave}>
+              <fieldset className="fieldset">
+                <legend className="tg-section-title">Informations</legend>
+                <div className="fields-grid">
+                  <div className="field">
+                    <label htmlFor="prenom" className="field-label">Prénom</label>
+                    <input id="prenom" className="input" type="text" value={form.firstname}
+                      onChange={(e) => set("firstname", e.target.value)} required />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="nom" className="field-label">Nom</label>
+                    <input id="nom" className="input" type="text" value={form.name}
+                      onChange={(e) => set("name", e.target.value)} required />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="email" className="field-label">Email</label>
+                    <input id="email" className="input" type="email" value={form.email}
+                      onChange={(e) => set("email", e.target.value)} required />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="metier" className="field-label">Métier</label>
+                    <input id="metier" className="input" type="text" value={form.job}
+                      onChange={(e) => set("job", e.target.value)} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="age" className="field-label">Âge</label>
+                    <input id="age" className="input" type="number" min={18} max={120} value={form.age}
+                      onChange={(e) => set("age", e.target.value)} />
+                  </div>
+                </div>
+              </fieldset>
+
+              <div className="myprofile-two-cols">
+                <fieldset className="fieldset">
+                  <legend className="field-label">Genre</legend>
+                  <div className="tg-segmented">
+                    {[["homme", "Homme"], ["femme", "Femme"]].map(([value, label]) => (
+                      <label key={value} className="tg-seg">
+                        <input type="radio" name="userGender" value={value}
+                          checked={form.userGender === value} onChange={() => set("userGender", value)} />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset className="fieldset">
+                  <legend className="field-label">Je souhaite rencontrer</legend>
+                  <div className="tg-segmented">
+                    {[["homme", "Hommes"], ["femme", "Femmes"], ["both", "Les deux"]].map(([value, label]) => (
+                      <label key={value} className="tg-seg">
+                        <input type="radio" name="preferredGender" value={value}
+                          checked={form.preferredGender === value} onChange={() => set("preferredGender", value)} />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              </div>
+
+              <fieldset className="fieldset">
+                <legend className="tg-section-title">Cuisine préférée</legend>
+                <div className="chips">
+                  {CATEGORIES.map((c) => (
+                    <label key={c} className="tg-chip">
+                      <input type="radio" name="favoriteCategory" value={c}
+                        checked={form.favoriteCategory === c} onChange={() => set("favoriteCategory", c)} />
+                      <CategoryIcon category={c} size={20} />
+                      {c}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className="field">
+                <label htmlFor="passion" className="tg-section-title">Passions</label>
+                <div className="tag-input">
+                  {form.passions.map((p) => (
+                    <span key={p} className="tag">
+                      {p}
+                      <button type="button" aria-label={`Retirer ${p}`}
+                        onClick={() => set("passions", form.passions.filter((x) => x !== p))}>
+                        <Close size={14} />
+                      </button>
+                    </span>
+                  ))}
+                  <input id="passion" type="text" placeholder="Ajouter une passion" value={passionInput}
+                    onChange={(e) => setPassionInput(e.target.value)} onKeyDown={onPassionKey}
+                    onBlur={() => passionInput && addPassion(passionInput)} />
+                </div>
+              </div>
+
+              {notice && <ErrorMessage type={notice.type} error={notice.text} onClose={() => setNotice(null)} />}
+
+              <div className="myprofile-actions">
+                <button type="submit" className="btn btn-primary btn-lg" disabled={!dirty || saving}>
+                  {saving ? "Enregistrement…" : "Enregistrer"}
+                </button>
+                <button type="button" className="btn btn-outline btn-lg" onClick={handleCancel} disabled={!dirty || saving}>
+                  Annuler
+                </button>
+              </div>
+            </form>
+
+            <section className="myprofile-danger">
+              <div>
+                <h2>Supprimer mon compte</h2>
+                <p className="tg-muted">Action définitive. Vos matchs et vos conversations disparaîtront.</p>
+              </div>
+              <button type="button" className="btn btn-danger-outline" onClick={handleDeleteAccount}>
+                Supprimer le compte
+              </button>
+            </section>
+          </div>
         </div>
       </div>
-      <button className="delete-profil" onClick={handleDeleteAccount}>Supprimer votre compte</button>
     </div>
   );
 };

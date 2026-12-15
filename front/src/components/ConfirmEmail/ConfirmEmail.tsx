@@ -1,85 +1,87 @@
-import React, { useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import "./ConfirmEmail.css";
-import { IoIosMail } from "react-icons/io";
-import Swal from 'sweetalert2';
+import React, { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import Swal from "../../utils/swal";
+import StatusCard from "../ui/StatusCard";
+import { Mail } from "../ui/Icons";
 
-const ConfirmEmail: React.FC<{ data: { message: string } }> = ({ data }) => {
-  // Récupérer les paramètres de l'URL
+const ConfirmEmail: React.FC<{ data?: { message: string } }> = () => {
   const location = useLocation();
-  // Naviguer vers une autre page
   const navigate = useNavigate();
+  const email = (location.state as { email?: string } | null)?.email || "";
+  const [resent, setResent] = useState(false);
 
+  // Lien reçu par email : /confirm-email?token=...
   useEffect(() => {
-    // Extraire le token de l'URL
-    const queryParams = new URLSearchParams(location.search);
-    const token = queryParams.get('token');
+    const token = new URLSearchParams(location.search).get("token");
+    if (!token) return;
 
-    //console.log('Query Params:', queryParams.toString());
-    //console.log('Token from ConfirmEmail:', token);
-
-    // Vérifier si le token est présent
-    if (token) {
-      //console.log('Token found, making fetch request...');
-      fetch(`${process.env.REACT_APP_API_URL}/account/verify/${token}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+    fetch(`${process.env.REACT_APP_API_URL}/account/verify/${token}`, {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.message === "Email confirmed successfully") {
+          Swal.fire({ icon: "success", title: "Email confirmé", text: "Votre compte est activé, vous pouvez vous connecter." });
+          navigate("/auth/login");
+        } else {
+          Swal.fire({ icon: "error", title: "Erreur", text: data.message });
+        }
       })
-        .then(response => {
-          //console.log('Response status:', response.status);
-          return response.json();
-        })
-        .then(data => {
-          //console.log('Data from confirm email:', data);
-          if (data.message === 'Email confirmed successfully') {
-            // Afficher une alerte de succès de confirmation de l'email
-            //console.log('Email confirmed successfully, showing Swal...');
-              //console.log('navigating to /auth/login');
-              Swal.fire({
-                icon: 'success',
-                title: 'Succès',
-                text: 'Votre email a été confirmé avec succès',
-                confirmButtonColor: "#AD0051",
-              });
-              navigate('/auth/login');
-          } else {
-            // Alerte d'erreur de confirmation de l'email
-            //console.log('Email confirmation failed, showing error Swal...');
-            Swal.fire({
-              icon: 'error',
-              title: 'Erreur',
-              text: data.message,
-              confirmButtonColor: "#AD0051",
-            });
-          }
-        })
-        .catch(error => {
-          // Afficher une alerte d'erreur de confirmation de l'email
-          console.error('Error during fetch:', error);
-          Swal.fire({
-            icon: 'error',
-            title: 'Erreur',
-            text: 'Une erreur est survenue lors de la confirmation de l\'email',
-            confirmButtonColor: "#AD0051",
-          });
+      .catch((error) => {
+        console.error("Error during fetch:", error);
+        Swal.fire({
+          icon: "error",
+          title: "Erreur",
+          text: "Une erreur est survenue lors de la confirmation de l’email.",
         });
-    } else {
-      // Aucun token trouvé dans l'URL
-      //console.log('No token found in the URL');
-      console.error('No token found in the URL');
-    }
+      });
   }, [location, navigate]);
 
+  const handleResend = async () => {
+    if (!email) return;
+    try {
+      await fetch(`${process.env.REACT_APP_API_URL}/resend-confirmation`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      setResent(true);
+    } catch (err) {
+      console.error("Error:", err);
+    }
+  };
+
   return (
-    <div className='confirm-email'>
-      <IoIosMail className='confirm-icon' />
-      <h1 className='header-confirm-text'>Mail de confirmation envoyé</h1>
-      <p className='confirm-text'>Veuillez regarder votre boite mail <br /> et cliquez sur le lien de confirmation pour activer votre compte
+    <StatusCard
+      icon={<Mail size={30} />}
+      tone="soft"
+      title="Vérifiez votre boîte mail"
+      actions={
+        <>
+          {email && (
+            <button type="button" className="btn btn-outline" onClick={handleResend} disabled={resent}>
+              {resent ? "Email renvoyé" : "Renvoyer l’email"}
+            </button>
+          )}
+          <Link to="/auth/login" className="btn btn-link">
+            {email ? "Modifier l’adresse" : "Retour à la connexion"}
+          </Link>
+        </>
+      }
+    >
+      <p>
+        Nous avons envoyé un lien{" "}
+        {email ? (
+          <>
+            à <strong>{email}</strong>
+          </>
+        ) : (
+          "à votre adresse"
+        )}
+        . Cliquez dessus pour activer votre compte. Rien reçu ? Regardez dans vos spams.
       </p>
-      <p className='text-spam'>Si vous ne le voyez pas veuillez vérifier vos spams</p>
-    </div>
+    </StatusCard>
   );
 };
 

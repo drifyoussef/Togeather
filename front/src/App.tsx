@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import "./App.css";
 import Navbar from "./components/Navbar/Navbar";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { BrowserRouter as Router, Route, Routes, useLocation } from "react-router-dom";
 import Home from "./components/Home/Home";
 import Profile from "./components/Profile/Profile";
-import Messages from "./components/Messages/Messages";
 import Browse from "./components/Browse/Browse";
 import Connection from "./components/Connection/Connection";
 import Register from "./components/Register/Register";
@@ -21,7 +20,6 @@ import Cgu from "./components/Cgu/Cgu";
 import Cgv from "./components/Cgv/Cgv";
 import Banned from "./components/Banned/Banned";
 import Footer from "./components/Footer/Footer";
-import { UserModel } from './models/User.model';
 
 // Extend Window interface to include Axeptio
 declare global {
@@ -34,9 +32,6 @@ declare global {
 }
 
 function App() {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [user, setUser] = useState<UserModel | null>(null);
-
   const location = useLocation();
   useEffect(() => {
     if (window.Axeptio) {
@@ -54,7 +49,7 @@ function App() {
             <Route path="/cgv" element={<Cgv />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/profile/:id" element={<UserProfile />} />
-            <Route path="/messages" element={<Messages />} />
+            <Route path="/messages" element={<UserMessages />} />
             <Route path="/messages/:id" element={<UserMessages />} />
             <Route path="/browse" element={<Browse />} />
             <Route path="/browse/:category" element={<Browse />} />
@@ -66,13 +61,10 @@ function App() {
             <Route path="/success" element={<Success />} />
             <Route path="/cancel" element={<Cancel />} />
             <Route path="/confirm-email" element={<ConfirmEmail data={{ message: "" }} />} />
-            {/* {user && <Route path="/banned" element={<Banned user={user} />} />} */}
-            <Route path="/banned" element={<Banned user={user as any} />} />
+            <Route path="/banned" element={<Banned />} />
         </Routes>
       </main>
-      <footer className="footer">
-        <Footer />
-      </footer>
+      <Footer />
     </div>
   );
 }
