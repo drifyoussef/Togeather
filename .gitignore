@@ -1,2 +1,4 @@
 docker-compose.override.yml
 docker-compose.prod.yml
+# Fichiers perso, hors du dépôt
+bordel Togeather/

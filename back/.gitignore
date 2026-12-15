@@ -26,3 +26,9 @@ yarn-error.log*
 private.key
 public.key
 .env
+
+# Base de test locale (npm run fakedb)
+.fakedb/
+
+# Script de la base de test locale, garde hors du dépôt
+src/scripts/fakeDb.js

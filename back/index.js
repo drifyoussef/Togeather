@@ -771,10 +771,13 @@ let fetch;
     }
   });
 
+  // Dossier des uploads (surchargeable pour le dev local sans Docker)
+  const UPLOADS_DIR = process.env.UPLOADS_DIR || "/usr/src/uploads";
+
   // Stocker les images dans le dossier uploads
   const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-      const uploadsPath = "/usr/src/uploads"; // ✅ HORS du répertoire app
+      const uploadsPath = UPLOADS_DIR; // ✅ HORS du répertoire app
       console.log(uploadsPath, "UPLOADS PATH");
       cb(null, uploadsPath);
     },
@@ -806,7 +809,7 @@ let fetch;
   });
 
   // Serve static files from the uploads folder
-  app.use('/api/uploads', express.static('/usr/src/uploads'));
+  app.use('/api/uploads', express.static(UPLOADS_DIR));
   //app.use('/api/uploads', (req, res, next) => {
   //  return res.json({ message: "Uploads endpoint" });
   //});
@@ -926,10 +929,10 @@ let fetch;
    */
   app.get("/api/uploads/:filename", (req, res) => {
   console.log(
-    path.join("/usr/src/uploads", req.params.filename),
+    path.join(UPLOADS_DIR, req.params.filename),
     "PATH JOIN"
   );
-  res.sendFile(path.join("/usr/src/uploads", req.params.filename));
+  res.sendFile(path.join(UPLOADS_DIR, req.params.filename));
 });
 
   //${process.env.REACT_APP_API_URL}/uploads/file-1733443004501.jpg
@@ -1507,6 +1510,7 @@ let fetch;
   async function main() {
     try {
       await mongoose.connect(
+        process.env.MONGO_URI ||
         "mongodb+srv://youssefdrif1:dDrZdxQ519mc4zMM@togeathercluster.h2rtsua.mongodb.net/?retryWrites=true&w=majority&appName=TogeatherCluster"
       );
       console.log("Connected to MongoDB togeatherDb");
